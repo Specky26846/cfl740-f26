@@ -7,6 +7,9 @@ module Managers {
         @ Rate group tick, drives the state machine
         async input port run: Svc.Sched
 
+        @ SystemManager turns periodic photos on/off
+        async input port enableIn: Managers.CameraEnable
+
         @ Command to take a photo using a specified camera and file path
         async command TAKE_PHOTO(
             cameraId: U32 @< Camera index

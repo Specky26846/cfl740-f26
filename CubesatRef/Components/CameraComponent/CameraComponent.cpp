@@ -189,6 +189,14 @@ void CameraComponent::run_handler(FwIndexType, U32) {
     this->camSm_sendSignal_tick();
 }
 
+void CameraComponent::enableIn_handler(FwIndexType portNum, bool enabled) {
+    if (enabled) {
+        this->camSm_sendSignal_enable();
+    } else {
+        this->camSm_sendSignal_disable();
+    }
+}
+
 // ----------------------------------------------------------------------
 // Handler implementations for commands
 // ----------------------------------------------------------------------

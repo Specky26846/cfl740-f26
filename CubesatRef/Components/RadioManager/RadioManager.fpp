@@ -137,9 +137,9 @@ module Managers {
             throttle 10
 
         @ Radio did not report TX done in time
-        event TxTimeout \
+        event TxTimeout(opMode: U8, irqFlags: U8) \
             severity warning high \
-            format "Radio did not report TX done before timeout"
+            format "TX timeout: OpMode 0x{x}, IrqFlags 0x{x}"
 
         @ Could not get buffer for a received packet
         event RxBufferAllocFailed(requested: U32) \

@@ -81,6 +81,7 @@ module Managers {
     port TempSample(temperature: F32)
     port PduSample(data: Types.PowerData)
     port GpsSample(data: Types.GpsData)
+    port CameraEnable(enabled: bool)
 
     @ Path to a completed image that is ready to read
     port ImageFile(imagePath: string size 512)

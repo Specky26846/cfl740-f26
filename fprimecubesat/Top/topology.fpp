@@ -87,6 +87,8 @@ module fprimecubesat {
       # Send the saved image path from Camera to AprilTag
       camera.imageCaptured -> aprilTag.processImage
 
+      systemManager.cameraEnable -> camera.enableIn
+
       # Send  latest pose to PacketBuilder
       aprilTag.poseOut -> packetBuilder.poseIn
     }

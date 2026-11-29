@@ -55,6 +55,8 @@ class SystemManager final : public SystemManagerComponentBase {
     void CLEAR_IMU_FAULT_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) override;
     void ARM_FLIGHT_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) override;
     void DISARM_FLIGHT_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) override;
+    void SET_LANDED_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) override;
+    void CLEAR_LANDED_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) override;
 
     U64 m_uptimeSeconds = 0;
     U32 m_totalComponentFaults = 0;

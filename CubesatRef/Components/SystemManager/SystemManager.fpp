@@ -21,6 +21,9 @@ module Managers {
         # gpio for status led
         output port statusLedSet: Drv.GpioWrite
 
+        # tells the camera to stop on the ground and resume if the landing was a false alarm
+        output port cameraEnable: Managers.CameraEnable
+
         # commands
         async command REPORT_STATUS opcode 0
         async command INJECT_COMPONENT_FAULT opcode 1
@@ -32,6 +35,8 @@ module Managers {
         async command CLEAR_IMU_FAULT opcode 7
         async command ARM_FLIGHT opcode 8
         async command DISARM_FLIGHT opcode 9
+        async command SET_LANDED opcode 10
+        async command CLEAR_LANDED opcode 11
 
         # events
         event HealthCheckComplete \

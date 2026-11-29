@@ -48,6 +48,8 @@ class CameraComponent final : public CameraComponentComponentBase {
       SmId smId, Managers_CameraComponentStateMachine::Signal signal) override;
 
     void run_handler(FwIndexType portNum, U32 context) override;
+
+    void enableIn_handler(FwIndexType portNum, bool enabled) override;
   
 };
 

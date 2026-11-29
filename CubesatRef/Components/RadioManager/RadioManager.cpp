@@ -279,8 +279,14 @@ void RadioManager ::checkTxDone() {
     U32 timeout = this->paramGet_TX_TIMEOUT_TICKS(valid);
 
     if (this->m_txTicks >= timeout) {
-        this->log_WARNING_HI_TxTimeout();
+        U8 opMode = 0;
+        this->readRegister(REG_OP_MODE, opMode);
+        this->log_WARNING_HI_TxTimeout(opMode, flag);   // flag was read above
         this->finishTx(false);
+        if ((opMode & LORA_MODE_BIT) == 0) {
+            // chip reset / left LoRa mode - let the ERROR path re-init it
+            this->setState(RadioManager_RadioState::ERROR);
+        }
     }
 }
 

@@ -11,6 +11,8 @@ module Managers {
         signal tick         # rate group fires this every second
         signal success      # last action worked, move forward
         signal fault        # i2c error, transitions to FAULT
+        signal disable      # SystemManager says we've landed
+        signal enable       # SystemManager says the landing was a false alarm
 
         action takePhoto          # take a photo with the specified camera(s)
         action doFaultRecovery    # retry the last failed i2c command
@@ -18,13 +20,18 @@ module Managers {
         state RUNNING {
             on tick do { takePhoto }  # take a photo every tick
             on fault enter FAULT    # any i2c failure goes here
+            on disable enter IDLE
         }
 
         state FAULT {
             on tick do { doFaultRecovery }  # keep retrying each tick until the bus comes back
             on success enter RUNNING
+            on disable enter IDLE
         }
 
+        state IDLE {
+        on enable enter RUNNING         # no tick handler: ticks are ignored, so no photos
+        }
 
     }
 

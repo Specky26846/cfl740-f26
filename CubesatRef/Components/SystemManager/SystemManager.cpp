@@ -78,7 +78,12 @@ void SystemManager::Managers_SystemManagerStateMachine_action_runHealthCheck(
             }
         }
     }
-    if (m_landed) { this->systemMgrSm_sendSignal_landed(); }  // existing: return to LANDED after a fault
+    if (m_landed) { 
+        this->systemMgrSm_sendSignal_landed(); 
+        if (this->isConnected_cameraEnable_OutputPort(0)) {
+            this->cameraEnable_out(0, false);  // on the ground, stop taking pictures
+        }
+    }  // existing: return to LANDED after a fault
 }
 
 // called every tick while in DEGRADED - blinks the led and escalates if fault persists too long
@@ -151,6 +156,9 @@ void SystemManager::Managers_SystemManagerStateMachine_action_runLanded(
             m_stillTicks = 0;
             this->log_ACTIVITY_HI_LandingCancelled(m_uptimeSeconds);
             this->systemMgrSm_sendSignal_landingCancelled();
+            if (this->isConnected_cameraEnable_OutputPort(0)) {
+                this->cameraEnable_out(0, true);   // false alarm, resume pictures
+            }
         }
     }
 }
@@ -309,6 +317,31 @@ void SystemManager::DISARM_FLIGHT_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) {
     m_moveTicks = 0;
     m_stillTicks = 0;
     this->log_ACTIVITY_HI_FlightDisarmed();
+    this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
+}
+
+void SystemManager::SET_LANDED_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) {
+    m_landed = true;
+    m_inFlight = true;   // so a later landing can still be detected after CLEAR_LANDED
+    m_moveTicks = 0;
+    m_stillTicks = 0;
+    this->log_ACTIVITY_HI_LandingDetected(m_uptimeSeconds);
+    this->systemMgrSm_sendSignal_landed();
+    if (this->isConnected_cameraEnable_OutputPort(0)) {
+        this->cameraEnable_out(0, false);
+    }
+    this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
+}
+
+void SystemManager::CLEAR_LANDED_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) {
+    m_landed = false;
+    m_moveTicks = 0;
+    m_stillTicks = 0;
+    this->log_ACTIVITY_HI_LandingCancelled(m_uptimeSeconds);
+    this->systemMgrSm_sendSignal_landingCancelled();
+    if (this->isConnected_cameraEnable_OutputPort(0)) {
+        this->cameraEnable_out(0, true);
+    }
     this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
 }
 
