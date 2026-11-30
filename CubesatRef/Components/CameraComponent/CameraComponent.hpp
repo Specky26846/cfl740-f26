@@ -40,6 +40,10 @@ class CameraComponent final : public CameraComponentComponentBase {
   private:
     U32 m_photoCount = 0;
 
+    // state machine photo rotation: cameras 0..NUM_CAMERAS-1, one per tick
+    static constexpr U32 NUM_CAMERAS = 4;
+    U32 m_nextCamera = 0;
+
     // state machine action handlers
     void Managers_CameraComponentStateMachine_action_takePhoto(
       SmId smId, Managers_CameraComponentStateMachine::Signal signal) override;

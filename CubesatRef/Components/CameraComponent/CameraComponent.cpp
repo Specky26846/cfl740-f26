@@ -71,15 +71,19 @@ CameraComponent::~CameraComponent() {}
 void CameraComponent::Managers_CameraComponentStateMachine_action_takePhoto(
     SmId smId, Managers_CameraComponentStateMachine::Signal signal) {
         
-    // No special initialization needed for this component
-    const char* channelValue = nullptr;
-    std::string cameraName;
+    FW_ASSERT(smId == SmId::camSm);
+
+    // CamArray channel select values for cameras 0-3 (same values as TAKE_PHOTO)
+    static const char* const CHANNELS[NUM_CAMERAS] = {"0x02", "0x12", "0x22", "0x32"};
+
+    // rotate one camera per tick so each camera fires every NUM_CAMERAS ticks;
+    // advance up front so a failure on one camera never stalls the rotation
+    const U32 cameraId = this->m_nextCamera;
+    this->m_nextCamera = (this->m_nextCamera + 1) % NUM_CAMERAS;
+
+    const char* channelValue = CHANNELS[cameraId];
+    const std::string cameraName = "camera" + std::to_string(cameraId);
     std::string filePath = "/home/cfl740/Desktop/images"; // default directory for images
-    U32 cameraId = 5; // default to all cameras
-
-    channelValue = "0x00"; // default to all cameras
-            cameraName = "camera_all";
-
 
      // STEP 2: Configure CamArray using I2C
     // no sudo: the FSW user needs to be in the i2c group for /dev/i2c-10 access
@@ -94,6 +98,8 @@ void CameraComponent::Managers_CameraComponentStateMachine_action_takePhoto(
         nullptr
     };
 
+    // the select talks to the adapter board itself, not an individual camera, so a
+    // failure here means the whole CamArray is unreachable -> FAULT and retry
     const I32 i2cStatus = runCommand(i2cArgs);
     if (i2cStatus != 0) {
         this->log_WARNING_HI_CameraStepFailed(Fw::LogStringArg("i2cset camera select"), i2cStatus);
@@ -107,7 +113,6 @@ void CameraComponent::Managers_CameraComponentStateMachine_action_takePhoto(
 
     if (timeInfo == nullptr) {
         this->log_WARNING_HI_CameraStepFailed(Fw::LogStringArg("localtime"), -1);
-        this->camSm_sendSignal_fault();
         return;
     }
 
@@ -161,6 +166,8 @@ void CameraComponent::Managers_CameraComponentStateMachine_action_takePhoto(
     } 
     
     else {
+        // a single unplugged/broken camera lands here: log it and let the
+        // rotation move on to the next camera on the following tick
         this->log_WARNING_HI_CameraStepFailed(Fw::LogStringArg("rpicam-still capture"), captureStatus);
     }
 }
@@ -176,7 +183,7 @@ void CameraComponent::Managers_CameraComponentStateMachine_action_doFaultRecover
         const_cast<char*>("10"),
         const_cast<char*>("0x24"),
         const_cast<char*>("0x24"),
-        const_cast<char*>("0x00"),
+        const_cast<char*>("0x02"),  // select camera 0: a known-valid channel value
         nullptr
     };
 
