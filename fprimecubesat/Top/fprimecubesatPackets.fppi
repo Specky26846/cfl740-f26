@@ -196,4 +196,10 @@ telemetry packets fprimecubesatPackets {
   systemResources.CPU_15
   systemResources.MEMORY_TOTAL
   systemResources.NON_VOLATILE_TOTAL
+
+  udpBufferManager.TotalBuffs
+  udpBufferManager.CurrBuffs
+  udpBufferManager.HiBuffs
+  udpBufferManager.NoBuffs
+  udpBufferManager.EmptyBuffs
 }

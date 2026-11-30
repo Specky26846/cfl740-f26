@@ -131,6 +131,9 @@ void configureTopology() {
     } else {
         printf("[RADIO] Opened reset GPIO25\n");
     }
+
+    udp.configureSend("127.0.0.1", 50000);
+    Drv::SocketIpStatus udp_status = udp.open();
 }
 
 // Public functions for use in main program are namespaced with deployment name fprimecubesat
@@ -161,6 +164,19 @@ void setupTopology(const TopologyState& state) {
     //     // Uplink is configured for receive so a socket task is started
     //     // replaced by radio
     // }
+
+
+    Svc::BufferManager::BufferBins udpBins;
+    memset(&udpBins, 0, sizeof(udpBins));
+    udpBins.bins[0].bufferSize = 1024; // Note the [0] index
+    udpBins.bins[0].numBuffers = 10;  // Note the [0] index
+    udpBufferManager.setup(0x100, 0, mallocator, udpBins);
+    
+    udp.configureSend("127.0.0.1", 50010);  // Testing sending information to this port 
+    udp.configureRecv("127.0.0.1", 50005);  // Listen on my own port
+    Drv::SocketIpStatus udp_status = udp.open();
+    Os::TaskString taskName("UdpRecvTask");
+    udp.start(taskName);
 }
 
 void startRateGroups(Fw::TimeInterval interval) {
@@ -190,5 +206,8 @@ void teardownTopology(const TopologyState& state) {
     cmdSeq.deallocateBuffer(mallocator);
 
     tearDownComponents(state);
+
+    udp.stop();
+    (void) udp.join();
 }
 };  // namespace fprimecubesat
