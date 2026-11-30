@@ -76,6 +76,11 @@ module fprimecubesat {
     queue size 8 \
     stack size 256 * 1024 \
     priority 30
+  
+  instance udpManager: CubesatRef.UdpManager base id 0x1002B000 \
+    queue size Default.QUEUE_SIZE \
+    stack size Default.STACK_SIZE \
+    priority 40
 
   # ----------------------------------------------------------------------
   # Manager component instances (1Hz rate group)
@@ -155,5 +160,8 @@ module fprimecubesat {
   instance gpsI2cDriver: Drv.LinuxI2cDriver base id 0x10033000
   instance tempI2cDriver: Drv.LinuxI2cDriver base id 0x10034000
   instance pduI2cDriver: Drv.LinuxI2cDriver base id 0x10035000
+  instance udp: Drv.Udp base id 0x10036000 
+
+  instance udpBufferManager: Svc.BufferManager base id 0x10037000 
 
 }

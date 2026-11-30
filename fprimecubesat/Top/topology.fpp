@@ -53,6 +53,7 @@ module fprimecubesat {
     instance pduManager
     instance radioManager
     instance packetBuilder
+    instance udpManager
 
     # Bus driver instances
     instance imuI2cDriver
@@ -61,6 +62,8 @@ module fprimecubesat {
     instance tempI2cDriver
     instance pduI2cDriver
     instance radioSpi
+    instance udp
+    instance udpBufferManager
 
   # ----------------------------------------------------------------------
   # Pattern graph specifiers
@@ -238,6 +241,23 @@ module fprimecubesat {
       radioManager.dataOut                 -> ComCcsds.FramingSubtopology.dataIn
       ComCcsds.FramingSubtopology.dataReturnOut -> radioManager.dataReturnIn
     
+
+      # Udp Comms
+      #udpManager.udpSendOut -> udp.$send
+
+      udpManager.sendUdp -> udp.$send
+
+      # Below is an example of how to send info via the UDP system
+      #testHelper.send_to_other_component -> udpManager.receive_from_other_components
+      
+
+      # Buffer allocation and return path
+      udp.allocate          -> udpBufferManager.bufferGetCallee
+      udp.deallocate        -> udpBufferManager.bufferSendIn
+      udpManager.bufferReturnOut -> udp.recvReturnIn
+
+      # Data delivery and ready signal
+      udp.$recv -> udpManager.udpDataIn
     }
 
   }
