@@ -1,5 +1,5 @@
 module CubesatRef {
-    @ Component that handles sending and recieving UDP data
+    @ ADCS Component that handles sending and recieving UDP data 
     active component UdpManager {
 
         # One async command/port is required for active components

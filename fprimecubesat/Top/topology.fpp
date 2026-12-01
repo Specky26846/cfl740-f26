@@ -149,15 +149,15 @@ module fprimecubesat {
       rateGroup1.RateGroupMemberOut[3] -> ComCcsds.comQueue.run
       rateGroup1.RateGroupMemberOut[5] -> systemManager.run
       rateGroup1.RateGroupMemberOut[6] -> tempManager.run
-      rateGroup1.RateGroupMemberOut[7] -> magnetometerManager.run
-      rateGroup1.RateGroupMemberOut[8] -> navigationManager.run
-      rateGroup1.RateGroupMemberOut[9] -> imuManager.run
-      rateGroup1.RateGroupMemberOut[10] -> packetBuilder.run
+      rateGroup1.RateGroupMemberOut[7] -> navigationManager.run
+      rateGroup1.RateGroupMemberOut[8] -> imuManager.run
+      rateGroup1.RateGroupMemberOut[9] -> packetBuilder.run
 
       # Rate group 2 (10Hz - fast periodic)
       rateGroupDriver.CycleOut[Ports_RateGroups.rateGroup2] -> rateGroup2.CycleIn
       rateGroup2.RateGroupMemberOut[0] -> cmdSeq.schedIn
       rateGroup2.RateGroupMemberOut[1] -> radioManager.run
+      rateGroup2.RateGroupMemberOut[2] -> magnetometerManager.run
 
       # Rate group 3 (2.5Hz - infrastructure)
       rateGroupDriver.CycleOut[Ports_RateGroups.rateGroup3] -> rateGroup3.CycleIn

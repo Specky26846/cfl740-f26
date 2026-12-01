@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Plot CFL740 flight telemetry CSV (no header row).
+
+Usage:  python3 plot_flight.py flightData_2026-12-01.csv [out_dir]
+Writes PNGs to out_dir (default: plots_<csv name>/ next to the CSV).
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+
+COLS = (
+    "unix_time,packet_count,num_resets,"
+    "gyro_x,gyro_y,gyro_z,accel_x,accel_y,accel_z,"
+    "mag_x,mag_y,mag_z,tmp1,tmp2,bme_temp,bme_pressure,bme_humidity,"
+    "used_memory,free_memory,used_disk,free_disk,cpu_load,cpu_temp,"
+    "batt_v,batt_i,v_3v3,i_3v3,v_5v0,i_5v0,v_vbatt,i_vbatt,temp_3v3_reg,temp_5v0_reg,"
+    "latitude,longitude,altitude,ground_speed,num_satellites,"
+    "rm3100_x,rm3100_y,rm3100_z,"
+    "pose_tag_id,pose_timestamp,pose_valid,"
+    "pose_tx,pose_ty,pose_tz,"
+    "pose_r11,pose_r12,pose_r13,"
+    "pose_r21,pose_r22,pose_r23,"
+    "pose_r31,pose_r32,pose_r33"
+).split(",")
+
+# Assumed scale factors (raw values otherwise)
+ACCEL_LSB_PER_G = 16384.0   # +/-2 g full scale; accel_z ~16900 at rest ~= 1 g
+CPU_TEMP_SCALE = 0.1        # cpu_temp reported in tenths of a degree C
+GAP_S = 5                   # break lines across time gaps longer than this
+
+# Reference palette (validated categorical order) + neutral inks
+C = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
+INK, INK2, MUTED, GRID, AXIS, SURF = "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7", "#fcfcfb"
+
+plt.rcParams.update({
+    "figure.facecolor": SURF, "axes.facecolor": SURF, "savefig.facecolor": SURF,
+    "axes.edgecolor": AXIS, "axes.labelcolor": INK2, "axes.titlecolor": INK,
+    "axes.titlesize": 12, "axes.titleweight": "semibold", "axes.titlelocation": "left",
+    "axes.labelsize": 10, "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6,
+    "axes.spines.top": False, "axes.spines.right": False,
+    "xtick.color": MUTED, "ytick.color": MUTED, "xtick.labelsize": 9, "ytick.labelsize": 9,
+    "legend.frameon": False, "legend.fontsize": 9, "lines.linewidth": 1.4,
+    "font.family": "DejaVu Sans", "figure.dpi": 110,
+})
+
+
+def load(path):
+    df = pd.read_csv(path, header=None, names=COLS)
+    bad = df.unix_time.isna()
+    if bad.any():
+        print(f"dropping {bad.sum()} blank/corrupt row(s) at CSV line(s) {(df.index[bad] + 1).tolist()}")
+    df = df[~bad].reset_index(drop=True)
+    df["t"] = pd.to_datetime(df.unix_time, unit="s", utc=True)
+    # session = boot: packet_count drops back down
+    df["session"] = (df.packet_count.diff() < 0).cumsum() + 1
+    df["segment"] = ((df.unix_time.diff() > GAP_S) | (df.session.diff() != 0)).cumsum()
+    # zeros during startup are "not yet valid", not real readings
+    for c in ["accel_x", "accel_y", "accel_z", "gyro_x", "gyro_y", "gyro_z"]:
+        df.loc[(df.accel_z == 0), c] = np.nan
+    for c in ["tmp1", "tmp2", "batt_v", "batt_i", "v_3v3", "i_3v3",
+              "v_5v0", "i_5v0", "v_vbatt", "i_vbatt"]:
+        df.loc[df[c] == 0, c] = np.nan
+    df["accel_x_g"] = df.accel_x / ACCEL_LSB_PER_G
+    df["accel_y_g"] = df.accel_y / ACCEL_LSB_PER_G
+    df["accel_z_g"] = df.accel_z / ACCEL_LSB_PER_G
+    df["cpu_temp_c"] = df.cpu_temp * CPU_TEMP_SCALE
+    df["used_memory_mb"] = df.used_memory / 1024
+    df["disk_growth_mb"] = (df.used_disk - df.used_disk.iloc[0]) / 1024
+    return df
+
+
+def with_breaks(df):
+    """Insert NaN rows at gaps and reboots so lines don't bridge them."""
+    brk = df.segment.diff().fillna(0) != 0
+    pieces, last = [], 0
+    for i in np.flatnonzero(brk.values):
+        pieces.append(df.iloc[last:i])
+        nan_row = pd.DataFrame({c: [np.nan] for c in df.columns})
+        nan_row["t"] = df.t.iloc[i] - pd.Timedelta(seconds=0.5)
+        pieces.append(nan_row)
+        last = i
+    pieces.append(df.iloc[last:])
+    return pd.concat(pieces, ignore_index=True)
+
+
+def mark_sessions(ax, df, label=False):
+    starts = df.groupby("session").t.min()
+    for s, t0 in starts.items():
+        if s == 1:
+            continue
+        ax.axvline(t0, color=MUTED, lw=0.8, ls=(0, (3, 3)), zorder=0)
+        if label:
+            ax.annotate(f"boot {int(s)}", (t0, 1), xycoords=("data", "axes fraction"),
+                        xytext=(3, -2), textcoords="offset points", va="top",
+                        fontsize=8, color=MUTED)
+
+
+def fmt_time(ax):
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M", tz="UTC"))
+    ax.set_xlabel("Time (UTC)")
+
+
+def direct_label(ax, x, y, text, color):
+    s = pd.Series(y).dropna()
+    if s.empty:
+        return
+    ax.annotate(text, (x.iloc[s.index[-1]], s.iloc[-1]), xytext=(6, 0),
+                textcoords="offset points", va="center", fontsize=9, color=INK2)
+    ax.plot([], [], color=color)  # keep color cycle untouched
+
+
+def save(fig, out, name):
+    p = out / name
+    fig.savefig(p, bbox_inches="tight")
+    plt.close(fig)
+    print("wrote", p)
+
+
+def stacked(df, out, name, title, cols, labels, ylabel, note=None):
+    fig, axes = plt.subplots(len(cols), 1, figsize=(11, 2.2 * len(cols) + 0.8), sharex=True)
+    fig.suptitle(title, x=0.01, ha="left", fontsize=14, fontweight="semibold", color=INK)
+    for ax, c, lab, col in zip(axes, cols, labels, C):
+        ax.plot(df.t, df[c], color=col, lw=0.9)
+        roll = df.groupby("segment")[c].transform(
+            lambda v: v.rolling(15, min_periods=5, center=True).mean())
+        ax.plot(df.t, roll, color=INK, lw=1.2, alpha=0.55)
+        ax.set_ylabel(f"{lab}\n{ylabel}")
+        mark_sessions(ax, df, label=(ax is axes[0]))
+    axes[0].plot([], [], color=INK, alpha=0.55, label="15 s rolling mean")
+    axes[0].legend(loc="upper right")
+    fmt_time(axes[-1])
+    if note:
+        fig.text(0.01, -0.01, note, fontsize=8, color=MUTED, ha="left")
+    fig.tight_layout()
+    save(fig, out, name)
+
+
+def main():
+    csv = Path(sys.argv[1])
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else csv.parent / f"plots_{csv.stem}"
+    out.mkdir(parents=True, exist_ok=True)
+
+    raw = load(csv)
+    df = with_breaks(raw)
+
+    # ---- 1. Overview: packets & sessions --------------------------------
+    sess = raw.groupby("session").agg(start=("t", "min"), end=("t", "max"),
+                                      packets=("packet_count", "max"), rows=("t", "size"))
+    dead = [c for c in COLS if c not in ("num_resets",) and (raw[c] == 0).all()]
+    fig, ax = plt.subplots(figsize=(11, 4))
+    for (s, r), col in zip(sess.iterrows(), C * 3):
+        d = raw[raw.session == s]
+        for _, seg in d.groupby("segment"):
+            ax.plot(seg.t, seg.packet_count, color=col, lw=2)
+        dur = (r.end - r.start).total_seconds() / 60
+        ax.annotate(f"S{s}: {dur:.0f} min\n{r.rows} rows",
+                    (d.t.iloc[-1], d.packet_count.iloc[-1]),
+                    xytext=(0, 10), textcoords="offset points", ha="right", va="bottom",
+                    fontsize=9, color=INK2)
+    gaps = raw.unix_time.diff()
+    for i in raw.index[gaps > 60]:
+        g0, g1 = raw.t[i - 1], raw.t[i]
+        ax.axvspan(g0, g1, color=GRID, alpha=0.6, lw=0)
+        ax.annotate(f"no data\n{gaps[i]/60:.0f} min", (g0 + (g1 - g0) / 2, 0.5),
+                    xycoords=("data", "axes fraction"), ha="center", fontsize=8, color=MUTED)
+    ax.set_title("Packet count by boot session")
+    ax.set_ylabel("packet_count")
+    ax.margins(y=0.2)
+    fmt_time(ax)
+    fig.text(0.01, -0.06, "Always-zero channels (not plotted): " + ", ".join(dead),
+             fontsize=8, color=MUTED, ha="left", wrap=True)
+    fig.tight_layout()
+    save(fig, out, "01_overview_sessions.png")
+
+    # ---- 2/3. IMU --------------------------------------------------------
+    stacked(df, out, "02_accelerometer.png", "Accelerometer",
+            ["accel_x_g", "accel_y_g", "accel_z_g"], ["X", "Y", "Z"], "(g)",
+            note=f"Raw counts ÷ {ACCEL_LSB_PER_G:.0f} LSB/g (assumes ±2 g range). Dashed lines = reboots.")
+    stacked(df, out, "03_gyroscope.png", "Gyroscope",
+            ["gyro_x", "gyro_y", "gyro_z"], ["X", "Y", "Z"], "(raw counts)",
+            note="Raw sensor counts (for ±250 °/s range divide by 131 for °/s). Dashed lines = reboots.")
+
+    # ---- 4. Temperatures -------------------------------------------------
+    fig, ax = plt.subplots(figsize=(11, 4.2))
+    series = [("tmp1", "tmp1"), ("tmp2", "tmp2"), ("cpu_temp_c", "CPU")]
+    for (c, lab), col in zip(series, C):
+        ax.plot(df.t, df[c], color=col, label=lab)
+        direct_label(ax, df.t, df[c], lab, col)
+    mark_sessions(ax, df, label=True)
+    ax.set_title("Temperatures")
+    ax.set_ylabel("°C")
+    ax.legend(loc="upper left", ncol=3, bbox_to_anchor=(0, -0.18))
+    fmt_time(ax)
+    fig.tight_layout()
+    save(fig, out, "04_temperatures.png")
+
+    # ---- 5. Power rails --------------------------------------------------
+    fig, (av, ai) = plt.subplots(2, 1, figsize=(11, 6.5), sharex=True)
+    fig.suptitle("Power rails (raw ADC counts)", x=0.01, ha="left",
+                 fontsize=14, fontweight="semibold", color=INK)
+    rails = [("batt", "Battery"), ("3v3", "3V3"), ("5v0", "5V0"), ("vbatt", "VBATT")]
+    for (k, lab), col in zip(rails, C):
+        av.plot(df.t, df[f"{k}_v" if k == "batt" else f"v_{k}"], color=col, label=lab, lw=1.1)
+        ai.plot(df.t, df[f"{k}_i" if k == "batt" else f"i_{k}"], color=col, label=lab, lw=1.1)
+    av.set_title("Voltage"); av.set_ylabel("counts")
+    ai.set_title("Current"); ai.set_ylabel("counts")
+    for a in (av, ai):
+        mark_sessions(a, df, label=(a is av))
+    av.legend(loc="lower left", ncol=4, bbox_to_anchor=(0.12, 1.0))
+    fmt_time(ai)
+    fig.text(0.01, -0.01, "Regulator temperatures (temp_3v3_reg / temp_5v0_reg) sit at 4093 "
+             "(ADC full scale) and are not plotted.", fontsize=8, color=MUTED, ha="left")
+    fig.tight_layout()
+    save(fig, out, "05_power.png")
+
+    # ---- 6. Computer health ---------------------------------------------
+    fig, (am, ad) = plt.subplots(2, 1, figsize=(11, 5.5), sharex=True)
+    fig.suptitle("Flight computer", x=0.01, ha="left",
+                 fontsize=14, fontweight="semibold", color=INK)
+    am.plot(df.t, df.used_memory_mb, color=C[0])
+    am.set_title("Used memory"); am.set_ylabel("MB")
+    ad.plot(df.t, df.disk_growth_mb, color=C[1])
+    ad.set_title("Disk usage growth since start"); ad.set_ylabel("MB")
+    for a in (am, ad):
+        mark_sessions(a, df, label=(a is am))
+    fmt_time(ad)
+    fig.tight_layout()
+    save(fig, out, "06_computer.png")
+
+    print(sess.to_string())
+    print("always-zero:", dead)
+
+
+if __name__ == "__main__":
+    main()

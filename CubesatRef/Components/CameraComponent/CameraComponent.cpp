@@ -12,6 +12,7 @@
 #include <ctime>
 #include <string>
 #include <cerrno>
+#include <csignal>
 
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -20,16 +21,31 @@
 namespace Managers {
 
 // ----------------------------------------------------------------------
-// Helper: execute a command and wait for completion
+// Helper: execute a command and wait for completion, up to timeoutMs
 // returns the exit status (0 = success), 127 if the program couldn't be
-// run, 128+N if killed by signal N, or -1 if fork/waitpid failed
+// run, 128+N if killed by signal N, 124 if it timed out and was killed,
+// or -1 if fork/waitpid failed
+//
+// The timeout matters: if a camera stops delivering frames, libcamera logs
+// "Dequeue timer ... has expired" and rpicam-still never exits. Without a
+// timeout this thread would block forever, and the hung rpicam-still would
+// keep the camera pipeline busy for every later capture (and FSW restarts).
 // ----------------------------------------------------------------------
 
-static I32 runCommand(char* const args[]) {
+static constexpr I32 RUN_TIMED_OUT = 124;  // same code coreutils `timeout` uses
+
+// i2cset returns in milliseconds; rpicam-still runs a 3 s preview (--timeout 3000)
+// plus a few seconds of libcamera startup, so 15 s only trips on a real hang
+static constexpr U32 I2C_TIMEOUT_MS = 2000;
+static constexpr U32 CAPTURE_TIMEOUT_MS = 15000;
+
+static I32 runCommand(char* const args[], U32 timeoutMs) {
 
     pid_t pid = fork();
 
     if (pid == 0) {
+        // own process group, so a timeout kill also takes out anything it spawned
+        setpgid(0, 0);
         execvp(args[0], args);
         _exit(127);
     }
@@ -37,16 +53,31 @@ static I32 runCommand(char* const args[]) {
     if (pid < 0) {
         return -1;
     }
+    setpgid(pid, pid);  // also set from the parent to avoid racing the child
 
+    static constexpr U32 POLL_MS = 50;
     int status = 0;
-    pid_t result;
+    pid_t result = 0;
+    U32 waitedMs = 0;
 
-    do {
-        result = waitpid(pid, &status, 0);
-    } while (result < 0 && errno == EINTR);
-
-    if (result != pid) {
-        return -1;
+    while (true) {
+        result = waitpid(pid, &status, WNOHANG);
+        if (result == pid) {
+            break;  // child finished
+        }
+        if (result < 0 && errno != EINTR) {
+            return -1;
+        }
+        if (waitedMs >= timeoutMs) {
+            // hung: kill the whole group, then reap so it can't linger as a zombie
+            kill(-pid, SIGKILL);
+            do {
+                result = waitpid(pid, &status, 0);
+            } while (result < 0 && errno == EINTR);
+            return RUN_TIMED_OUT;
+        }
+        usleep(POLL_MS * 1000);
+        waitedMs += POLL_MS;
     }
     if (WIFEXITED(status)) {
         return WEXITSTATUS(status);
@@ -100,7 +131,7 @@ void CameraComponent::Managers_CameraComponentStateMachine_action_takePhoto(
 
     // the select talks to the adapter board itself, not an individual camera, so a
     // failure here means the whole CamArray is unreachable -> FAULT and retry
-    const I32 i2cStatus = runCommand(i2cArgs);
+    const I32 i2cStatus = runCommand(i2cArgs, I2C_TIMEOUT_MS);
     if (i2cStatus != 0) {
         this->log_WARNING_HI_CameraStepFailed(Fw::LogStringArg("i2cset camera select"), i2cStatus);
         this->camSm_sendSignal_fault();
@@ -151,7 +182,7 @@ void CameraComponent::Managers_CameraComponentStateMachine_action_takePhoto(
         nullptr
     };
 
-    const I32 captureStatus = runCommand(cameraArgs);
+    const I32 captureStatus = runCommand(cameraArgs, CAPTURE_TIMEOUT_MS);
     if (captureStatus == 0) {
 
         // Capture successful
@@ -187,7 +218,7 @@ void CameraComponent::Managers_CameraComponentStateMachine_action_doFaultRecover
         nullptr
     };
 
-    if (runCommand(i2cArgs) == 0) {
+    if (runCommand(i2cArgs, I2C_TIMEOUT_MS) == 0) {
         this->camSm_sendSignal_success();
     }
 }
@@ -267,7 +298,7 @@ void CameraComponent::TAKE_PHOTO_cmdHandler(
         nullptr
     };
 
-    const I32 i2cStatus = runCommand(i2cArgs);
+    const I32 i2cStatus = runCommand(i2cArgs, I2C_TIMEOUT_MS);
     if (i2cStatus != 0) {
         this->log_WARNING_HI_CameraStepFailed(Fw::LogStringArg("i2cset camera select"), i2cStatus);
         this->cmdResponse_out(
@@ -334,7 +365,7 @@ void CameraComponent::TAKE_PHOTO_cmdHandler(
         nullptr
     };
 
-    const I32 captureStatus = runCommand(cameraArgs);
+    const I32 captureStatus = runCommand(cameraArgs, CAPTURE_TIMEOUT_MS);
     if (captureStatus == 0) {
 
         // Capture successful
