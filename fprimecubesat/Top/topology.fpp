@@ -43,6 +43,8 @@ module fprimecubesat {
     instance aprilTag
 
     instance radioResetGpio
+    instance sbandResetGpio
+    instance sbandBusyGpio
 
     # Manager instances
     instance systemManager
@@ -52,6 +54,7 @@ module fprimecubesat {
     instance tempManager
     instance pduManager
     instance radioManager
+    instance sbandRadio
     instance packetBuilder
     instance udpManager
     instance adcsManager
@@ -63,6 +66,7 @@ module fprimecubesat {
     instance tempI2cDriver
     instance pduI2cDriver
     instance radioSpi
+    instance sbandSpi
     instance udp
     instance udpBufferManager
 
@@ -159,6 +163,7 @@ module fprimecubesat {
       rateGroup2.RateGroupMemberOut[0] -> cmdSeq.schedIn
       rateGroup2.RateGroupMemberOut[1] -> radioManager.run
       rateGroup2.RateGroupMemberOut[2] -> magnetometerManager.run
+      rateGroup2.RateGroupMemberOut[3] -> sbandRadio.run
 
       # Rate group 3 (2.5Hz - infrastructure)
       rateGroupDriver.CycleOut[Ports_RateGroups.rateGroup3] -> rateGroup3.CycleIn
@@ -259,6 +264,18 @@ module fprimecubesat {
 
       # Data delivery and ready signal
       udp.$recv -> udpManager.udpDataIn
+
+      # S-band radio (SX1280 / LAMBDA80)
+      sbandRadio.spiWriteRead -> sbandSpi.SpiWriteRead
+      sbandRadio.resetPin     -> sbandResetGpio.gpioWrite
+      sbandRadio.busyPin      -> sbandBusyGpio.gpioRead
+
+      # PacketBuilder beacons sent on command (packetBuilder.SEND_SBAND_BEACON)
+      packetBuilder.sbandOut  -> sbandRadio.rapIn
+
+      # S-band RX buffers
+      sbandRadio.allocate     -> ComCcsds.commsBufferManager.bufferGetCallee
+      sbandRadio.deallocate   -> ComCcsds.commsBufferManager.bufferSendIn
     }
 
   }

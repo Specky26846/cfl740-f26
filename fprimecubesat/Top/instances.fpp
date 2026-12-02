@@ -111,6 +111,12 @@ module fprimecubesat {
     stack size Default.STACK_SIZE \
     priority 60
 
+  # S-band radio (SX1280 / LAMBDA80)
+  instance sbandRadio: Managers.SbandRadioManager base id 0x1002D000 \
+    queue size Default.QUEUE_SIZE \
+    stack size Default.STACK_SIZE \
+    priority 59
+
   instance packetBuilder: CubesatRef.PacketBuilder base id 0x10028000 \
     queue size Default.QUEUE_SIZE \
     stack size Default.STACK_SIZE \
@@ -159,6 +165,11 @@ module fprimecubesat {
   
   instance radioSpi: Drv.LinuxSpiDriver base id 0x10016000
   instance radioResetGpio: Drv.LinuxGpioDriver base id 0x10019000
+
+  # S-band (SX1280 / LAMBDA80) hardware
+  instance sbandSpi: Drv.LinuxSpiDriver base id 0x1001A000
+  instance sbandResetGpio: Drv.LinuxGpioDriver base id 0x1001B000
+  instance sbandBusyGpio: Drv.LinuxGpioDriver base id 0x1001C000
 
   # Bus driver instances
   instance imuI2cDriver: Drv.LinuxI2cDriver base id 0x10030000

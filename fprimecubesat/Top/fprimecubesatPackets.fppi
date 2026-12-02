@@ -93,6 +93,19 @@ telemetry packets fprimecubesatPackets {
     camera.PhotoCount
   }
 
+  packet SbandStats id 15 group 2 {
+    sbandRadio.State
+    sbandRadio.FramesSent
+    sbandRadio.FramesReceived
+    sbandRadio.TxFailures
+    sbandRadio.SpiErrors
+    sbandRadio.BusyTimeouts
+    sbandRadio.LastRssi
+    sbandRadio.LastSnr
+    sbandRadio.RxCrcErrors
+    sbandRadio.RxDropped
+  }
+
   # ---------- Group 3: on request (SEND_PKT) ----------
   packet Version id 20 group 3 {
     CdhCore.version.FrameworkVersion
@@ -174,6 +187,7 @@ telemetry packets fprimecubesatPackets {
 
   # misc
   radioSpi.SPI_Bytes
+  sbandSpi.SPI_Bytes
   systemManager.CpuUsage
   systemManager.MemUsage
 

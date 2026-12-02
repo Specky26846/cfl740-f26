@@ -35,6 +35,22 @@ module CubesatRef {
         @ Output port to send the RAP packet to the radio
         output port rapOut: Fw.Com
 
+        @ Output port for RAP packets sent on command over S-band
+        output port sbandOut: Fw.Com
+
+        @ Build one beacon from the latest readings and send it once over S-band (sbandOut)
+        async command SEND_SBAND_BEACON
+
+        @ A beacon was handed to the S-band radio
+        event SbandBeaconSent(numBytes: U32) \
+            severity activity high \
+            format "Beacon ({} bytes) sent to S-band radio"
+
+        @ SEND_SBAND_BEACON was sent but nothing is connected to sbandOut
+        event SbandNotConnected \
+            severity warning low \
+            format "SEND_SBAND_BEACON: sbandOut is not connected"
+
         @ Receive the latest AprilTag pose
         async input port poseIn: Managers.PoseSample drop
 

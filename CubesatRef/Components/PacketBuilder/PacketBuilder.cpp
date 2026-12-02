@@ -121,15 +121,11 @@ void PacketBuilder ::poseIn_handler(FwIndexType portNum, const Types::TagPose& d
     m_pose = data;
 }
 
-void PacketBuilder ::run_handler(FwIndexType portNum, U32 context) {
+void PacketBuilder ::buildRap(Fw::ComBuffer& rap, std::ostream& csv) {
     Fw::ComBuffer beacon;
-    std::ostringstream csv;
     this->serializeBeacon(beacon, csv);
-    this->storeData(csv.str());
-
 
     // wrap the beacon straight into the output buffer's memory
-    Fw::ComBuffer rap;
     const FwSizeType rapLen = Rap::encode(Rap::FLAG_BEACON, beacon.getBuffAddr(), beacon.getSize(),
                                           rap.getBuffAddr(), rap.getCapacity());
     FW_ASSERT(rapLen > 0, static_cast<FwAssertArgType>(beacon.getSize()));
@@ -138,12 +134,36 @@ void PacketBuilder ::run_handler(FwIndexType portNum, U32 context) {
     const Fw::SerializeStatus stat = rap.setBuffLen(rapLen);
     
     FW_ASSERT(stat == Fw::FW_SERIALIZE_OK, stat); // only asserts if someone changed beacon fields so they don't fit in the buffer
+}
+
+void PacketBuilder ::run_handler(FwIndexType portNum, U32 context) {
+    Fw::ComBuffer rap;
+    std::ostringstream csv;
+    this->buildRap(rap, csv);
+    this->storeData(csv.str());
 
     if (this->isConnected_rapOut_OutputPort(0)) {
         this->rapOut_out(0, rap, 0);
     }
 
     m_beaconCount++;
+}
+
+void PacketBuilder ::SEND_SBAND_BEACON_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) {
+    if (!this->isConnected_sbandOut_OutputPort(0)) {
+        this->log_WARNING_LO_SbandNotConnected();
+        this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::EXECUTION_ERROR);
+        return;
+    }
+
+    // Same beacon as the periodic one, built from the latest readings (not logged to CSV again)
+    Fw::ComBuffer rap;
+    std::ostringstream csv;
+    this->buildRap(rap, csv);
+
+    this->sbandOut_out(0, rap, 0);
+    this->log_ACTIVITY_HI_SbandBeaconSent(static_cast<U32>(rap.getSize()));
+    this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
 }
 
 

@@ -16,3 +16,4 @@ add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/AprilTag/")
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/UdpManager/")
 
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/AdcsManager/")
+add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/SbandRadioManager/")

@@ -50,6 +50,11 @@ class PacketBuilder final : public PacketBuilderComponentBase {
     // serialize the beacon fields in the same order as BEACON_DEFINITION in the encode.py
     void serializeBeacon(Fw::ComBuffer& beacon, std::ostream& csv);
 
+    //! Build a full RAP-wrapped beacon from the latest readings (and the matching CSV line)
+    void buildRap(Fw::ComBuffer& rap, std::ostream& csv);
+
+    void SEND_SBAND_BEACON_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) override;
+
     // store latest readings in a csv file on the SD card
     void storeData(const std::string& line);
 
