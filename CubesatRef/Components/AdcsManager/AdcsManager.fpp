@@ -29,6 +29,12 @@ module Managers {
         ###############################################################################
         # Standard AC Ports: Required for Channels, Events, Commands, and Parameters  #
         ###############################################################################
+        
+        async input port dataIn: CubesatRef.OutToPacketizer  # Port to receive the data from UdpManger
+
+        # latest reading to the packet builder
+        # output port dataOut: Managers.AttitudeData
+        
         @ Port for requesting the current time
         time get port timeCaller
 

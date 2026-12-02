@@ -11,7 +11,7 @@ module CubesatRef {
 
         output port sendUdp: Drv.ByteStreamSend
 
-        output port adcsDataOut: Managers.AttitudeData  # Port to send the data to AdcsManager
+        output port adcsDataOut: OutToPacketizer  # port to send the data to AdcsManager
 
         async input port receive_from_other_components: OutToPacketizer     # Used to packetize data for sending out
 

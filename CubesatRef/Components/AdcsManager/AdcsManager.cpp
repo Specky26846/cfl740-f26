@@ -25,8 +25,8 @@ void AdcsManager ::pullData_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) {
     this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
 }
 
-void run_handler(FwIndexType portNum, U32 context) {
-    
+void AdcsManager ::dataIn_handler(FwIndexType portNum, U32 uuid, const CubesatRef::PacketData& data){
+
 }
 
 }  // namespace Managers

@@ -35,8 +35,8 @@ class AdcsManager final : public AdcsManagerComponentBase {
     void pullData_cmdHandler(FwOpcodeType opCode,  //!< The opcode
                              U32 cmdSeq            //!< The command sequence number
                              ) override;
-
-    void run_handler(FwIndexType portNum, U32 context) override;
+    
+    void dataIn_handler(FwIndexType portNum, U32 uuid, const CubesatRef::PacketData& data) override;
 };
 
 }  // namespace Managers

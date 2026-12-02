@@ -54,6 +54,7 @@ module fprimecubesat {
     instance radioManager
     instance packetBuilder
     instance udpManager
+    instance adcsManager
 
     # Bus driver instances
     instance imuI2cDriver
@@ -242,14 +243,14 @@ module fprimecubesat {
       ComCcsds.FramingSubtopology.dataReturnOut -> radioManager.dataReturnIn
     
 
-      # Udp Comms
+      # ADCS UDP Comms
       #udpManager.udpSendOut -> udp.$send
 
       udpManager.sendUdp -> udp.$send
+      udpManager.adcsDataOut -> adcsManager.dataIn
 
       # Below is an example of how to send info via the UDP system
       #testHelper.send_to_other_component -> udpManager.receive_from_other_components
-      
 
       # Buffer allocation and return path
       udp.allocate          -> udpBufferManager.bufferGetCallee
