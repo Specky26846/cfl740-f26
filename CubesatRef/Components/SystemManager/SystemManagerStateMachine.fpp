@@ -14,6 +14,7 @@ module Managers {
         signal rebootComplete # GDS cleared the fault, return to NOMINAL
         signal landed         # landed, so don't escalate to REBOOT
         signal landingCancelled # landing cancelled
+        signal heartbeatLost  # no beacon built by PacketBuilder for HEARTBEAT_TIMEOUT_TICKS - reboot
 
         action runHealthCheck  # NOMINAL tick: emit telemetry, keep status led solid on
         action monitorDegraded # DEGRADED tick: emit telemetry, blink led, escalate if it's been too long
@@ -28,6 +29,7 @@ module Managers {
             on magFault enter DEGRADED      # magnetometer went down
             on landed enter LANDED          # landed
             on landingCancelled enter NOMINAL        # landing cancelled
+            on heartbeatLost enter REBOOT   # PacketBuilder stopped building beacons
         }
 
         state DEGRADED {
@@ -35,6 +37,7 @@ module Managers {
             on faultCleared enter NOMINAL   # all sensors healthy again
             on escalate enter REBOOT        # fault stuck around after ESCALATION_THRESHOLD ticks, time to reboot
             on landed enter LANDED          # landed
+            on heartbeatLost enter REBOOT   # PacketBuilder stopped building beacons
         }
 
         state REBOOT {
@@ -46,6 +49,7 @@ module Managers {
             on tick do { runLanded }        # on the ground, report and keep the led on
             on gpsFault enter DEGRADED      # only data from gps emitted after landing
             on landingCancelled enter NOMINAL        # landing cancelled, back to normal operation
+            on heartbeatLost enter REBOOT   # PacketBuilder stopped building beacons
         }
 
     }

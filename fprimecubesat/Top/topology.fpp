@@ -214,6 +214,9 @@ module fprimecubesat {
       navigationManager.healthOut -> systemManager.gpsHealth
       magnetometerManager.healthOut -> systemManager.magHealth
 
+      # Beacon heartbeat - SystemManager reboots if PacketBuilder goes quiet for 60 s
+      packetBuilder.heartbeatOut -> systemManager.packetHeartbeat
+
       # IMU readings to SystemManager for landing detection
       imuManager.motionOut -> systemManager.imuData
 

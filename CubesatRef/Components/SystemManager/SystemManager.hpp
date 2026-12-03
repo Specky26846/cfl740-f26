@@ -40,6 +40,7 @@ class SystemManager final : public SystemManagerComponentBase {
     void gpsHealth_handler(FwIndexType portNum, bool healthy) override;
     void magHealth_handler(FwIndexType portNum, bool healthy) override;
     void imuHealth_handler(FwIndexType portNum, bool healthy) override;
+    void packetHeartbeat_handler(FwIndexType portNum, bool healthy) override;
 
     // imu data port handler - used for landing detection
     void imuData_handler(FwIndexType portNum, const Types::ImuData& data) override;
@@ -77,6 +78,10 @@ class SystemManager final : public SystemManagerComponentBase {
 
     // auto-escalate to reboot after this many ticks in degraded (~500 seconds at 1Hz)
     static constexpr U32 ESCALATION_THRESHOLD = 500;
+
+    // heartbeat watchdog: reboot if PacketBuilder builds no beacon for this many ticks (60 s at 1Hz)
+    U32 m_ticksSinceHeartbeat = 0;
+    static constexpr U32 HEARTBEAT_TIMEOUT_TICKS = 60;
 
     // landing detection
     // a still imu reads ~1g total (gravity), not 0 - ~0g would mean free fall

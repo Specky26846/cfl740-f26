@@ -35,6 +35,9 @@ module CubesatRef {
         @ Output port to send the RAP packet to the radio
         output port rapOut: Fw.Com
 
+        @ Heartbeat to SystemManager, sent once per beacon built - SystemManager reboots if it stops
+        output port heartbeatOut: Managers.ComponentHealth
+
         @ Output port for RAP packets sent on command over S-band
         output port sbandOut: Fw.Com
 

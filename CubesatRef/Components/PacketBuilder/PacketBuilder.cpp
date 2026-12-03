@@ -146,6 +146,11 @@ void PacketBuilder ::run_handler(FwIndexType portNum, U32 context) {
         this->rapOut_out(0, rap, 0);
     }
 
+    // tell SystemManager's watchdog we're still alive
+    if (this->isConnected_heartbeatOut_OutputPort(0)) {
+        this->heartbeatOut_out(0, true);
+    }
+
     m_beaconCount++;
 }
 

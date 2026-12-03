@@ -22,8 +22,23 @@ SystemManager::~SystemManager() {}
 
 void SystemManager::run_handler(FwIndexType portNum, U32 context) {
     m_uptimeSeconds++;                    // track how long we've been running
+    m_ticksSinceHeartbeat++;              // packetHeartbeat_handler sets this back to 0 when a beacon is built
     this->systemMgrSm_sendSignal_tick();  // drive the state machine (NOMINAL/DEGRADED/REBOOT action)
-    this->dispatchCurrentMessages();      // flush any queued health port messages that came in this tick
+    this->dispatchCurrentMessages();      // flush any queued health/heartbeat port messages that came in this tick
+
+    // heartbeat watchdog - checked after dispatch so a heartbeat that arrived this tick counts
+    this->tlmWrite_SecondsSinceHeartbeat(m_ticksSinceHeartbeat);
+    if (m_ticksSinceHeartbeat == HEARTBEAT_TIMEOUT_TICKS) {  // == so it fires once per outage, not every tick after
+        this->log_WARNING_HI_HeartbeatLost(m_ticksSinceHeartbeat);
+        this->systemMgrSm_sendSignal_heartbeatLost();     // NOMINAL/DEGRADED/LANDED -> REBOOT, reboot runs next tick
+    }
+}
+
+// PacketBuilder calls this once per beacon built - proof the beacon pipeline is alive
+void SystemManager::packetHeartbeat_handler(FwIndexType portNum, bool healthy) {
+    if (healthy) {
+        m_ticksSinceHeartbeat = 0;
+    }
 }
 
 // state machine actions
@@ -271,6 +286,8 @@ void SystemManager::CLEAR_FAULT_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) {
     m_magFaultActive = false;
     m_imuFaultActive = false;
     m_degradedTicks = 0;
+    m_ticksSinceHeartbeat = 0;  // give PacketBuilder a fresh minute
+    m_rebootIssued = false;     // so the watchdog can reboot again if it trips later
     this->log_ACTIVITY_HI_RebootComplete();
     this->systemMgrSm_sendSignal_rebootComplete();
     this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);

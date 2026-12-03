@@ -15,6 +15,9 @@ module Managers {
         async input port magHealth: Managers.ComponentHealth
         async input port imuHealth: Managers.ComponentHealth
 
+        # heartbeat from PacketBuilder, one per beacon built - watchdog reboots if it stops
+        async input port packetHeartbeat: Managers.ComponentHealth
+
         # imu readings for landing detection
         async input port imuData: Managers.ImuSample
 
@@ -79,6 +82,11 @@ module Managers {
             severity activity high \
             format "Reboot failed: system remains in degraded state"
 
+        event HeartbeatLost(
+            seconds: U32
+        ) severity warning high \
+          format "No beacon built for {} s - watchdog rebooting"
+
         event FlightArmed \
             severity activity high \
             format "Flight armed"
@@ -94,6 +102,7 @@ module Managers {
         telemetry SystemUptime: U64
         telemetry TotalComponentFaults: U32
         telemetry DegradedTicks: U32
+        telemetry SecondsSinceHeartbeat: U32
 
         # standard fprime ports
         time get port timeCaller

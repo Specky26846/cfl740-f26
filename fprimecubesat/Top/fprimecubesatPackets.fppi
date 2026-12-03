@@ -37,6 +37,13 @@ telemetry packets fprimecubesatPackets {
     magnetometerManager.MagX
     magnetometerManager.MagY
     magnetometerManager.MagZ
+    adcsManager.quatScalar
+    adcsManager.quatX
+    adcsManager.quatY
+    adcsManager.quatZ
+    adcsManager.sunVectorX
+    adcsManager.sunVectorY
+    adcsManager.sunVectorZ
   }
 
   # ---------- Group 2: engineering ----------
@@ -90,6 +97,7 @@ telemetry packets fprimecubesatPackets {
     systemResources.NON_VOLATILE_FREE
     systemManager.SystemUptime
     systemManager.DegradedTicks
+    systemManager.SecondsSinceHeartbeat
     camera.PhotoCount
   }
 
