@@ -13,7 +13,7 @@ add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/PacketBuilder/")
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/RadioManager/")
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/CameraComponent/")
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/AprilTag/")
-add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/UdpManager/")
+add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/AdcsUdpManager/")
 
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/AdcsManager/")
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/SbandRadioManager/")

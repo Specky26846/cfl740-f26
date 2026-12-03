@@ -78,7 +78,7 @@ module fprimecubesat {
     priority 30
   
   # ADCS data flow and management
-  instance udpManager: CubesatRef.UdpManager base id 0x1002B000 \
+  instance adcsUdpManager: CubesatRef.AdcsUdpManager base id 0x1002B000 \
     queue size Default.QUEUE_SIZE \
     stack size Default.STACK_SIZE \
     priority 40

@@ -56,7 +56,7 @@ module fprimecubesat {
     instance radioManager
     instance sbandRadio
     instance packetBuilder
-    instance udpManager
+    instance adcsUdpManager
     instance adcsManager
 
     # Bus driver instances
@@ -252,21 +252,21 @@ module fprimecubesat {
     
 
       # ADCS UDP Comms
-      #udpManager.udpSendOut -> udp.$send
+      #adcsUdpManager.udpSendOut -> udp.$send
 
-      udpManager.sendUdp -> udp.$send
-      udpManager.adcsDataOut -> adcsManager.dataIn
+      adcsUdpManager.sendUdp -> udp.$send
+      adcsUdpManager.adcsDataOut -> adcsManager.dataIn
 
       # Below is an example of how to send info via the UDP system
-      #testHelper.send_to_other_component -> udpManager.receive_from_other_components
+      #testHelper.send_to_other_component -> adcsUdpManager.receive_from_other_components
 
       # Buffer allocation and return path
       udp.allocate          -> udpBufferManager.bufferGetCallee
       udp.deallocate        -> udpBufferManager.bufferSendIn
-      udpManager.bufferReturnOut -> udp.recvReturnIn
+      adcsUdpManager.bufferReturnOut -> udp.recvReturnIn
 
       # Data delivery and ready signal
-      udp.$recv -> udpManager.udpDataIn
+      udp.$recv -> adcsUdpManager.udpDataIn
 
       # S-band radio (SX1280 / LAMBDA80)
       sbandRadio.spiWriteRead -> sbandSpi.SpiWriteRead

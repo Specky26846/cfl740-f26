@@ -1,10 +1,10 @@
 // ======================================================================
-// \title  UdpManager.cpp
+// \title  AdcsUdpManager.cpp
 // \author ganymede
-// \brief  cpp file for UdpManager component implementation class
+// \brief  cpp file for AdcsUdpManager component implementation class
 // ======================================================================
 
-#include "CubesatRef/Components/UdpManager/UdpManager.hpp"
+#include "CubesatRef/Components/AdcsUdpManager/AdcsUdpManager.hpp"
 
 namespace CubesatRef {
 
@@ -12,15 +12,15 @@ namespace CubesatRef {
 // Component construction and destruction
 // ----------------------------------------------------------------------
 
-UdpManager ::UdpManager(const char* const compName) : UdpManagerComponentBase(compName) {}
+AdcsUdpManager ::AdcsUdpManager(const char* const compName) : AdcsUdpManagerComponentBase(compName) {}
 
-UdpManager ::~UdpManager() {}
+AdcsUdpManager ::~AdcsUdpManager() {}
 
 // ----------------------------------------------------------------------
 // Handler implementations for typed input ports
 // ----------------------------------------------------------------------
 
-void UdpManager ::receive_from_other_components_handler(FwIndexType portNum,
+void AdcsUdpManager ::receive_from_other_components_handler(FwIndexType portNum,
                                                         U32 uuid,
                                                         const CubesatRef::PacketData& data) {
     // TODO
@@ -31,7 +31,7 @@ void UdpManager ::receive_from_other_components_handler(FwIndexType portNum,
     Drv::ByteStreamStatus status = this->sendUdp_out(0, toSend);
 }
 
-Fw::Buffer UdpManager::packetize(const CubesatRef::PacketData& data)
+Fw::Buffer AdcsUdpManager::packetize(const CubesatRef::PacketData& data)
 {
     // Have to keep a saved piece of data so that we can send to it
     Fw::ExternalSerializeBuffer serializer(this->m_txData, sizeof(this->m_txData));
@@ -45,10 +45,9 @@ Fw::Buffer UdpManager::packetize(const CubesatRef::PacketData& data)
     return sendBuffer;
 }
 
-void UdpManager ::udpDataIn_handler(FwIndexType portNum, Fw::Buffer& buffer, const Drv::ByteStreamStatus& status) {
-    // TODO
+void AdcsUdpManager ::udpDataIn_handler(FwIndexType portNum, Fw::Buffer& buffer, const Drv::ByteStreamStatus& status) {
     auto deserializer = buffer.getDeserializer();
-    U32 uuid = 0;
+    U32 uuid = 1; // set for the ADCS data
     CubesatRef::PacketData payloadArray;
     Fw::SerializeStatus serStatus = deserializer.deserializeTo(uuid);
     for (FwIndexType i = 0; i < 15 && serStatus == Fw::FW_SERIALIZE_OK; ++i) {
@@ -58,7 +57,7 @@ void UdpManager ::udpDataIn_handler(FwIndexType portNum, Fw::Buffer& buffer, con
     str.format("%" PRIu32, uuid);
     this->log_ACTIVITY_HI_print_sent_message_to_console(str);
     // Currently not doing anything with this data
-
+    this->adcsDataOut_out(0, uuid, payloadArray); // port number is 0 bc only one port
     this->bufferReturnOut_out(0, buffer);
 }
 

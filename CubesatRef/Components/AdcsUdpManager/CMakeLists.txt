@@ -16,9 +16,9 @@
 
 register_fprime_library(
     AUTOCODER_INPUTS
-        "${CMAKE_CURRENT_LIST_DIR}/UdpManager.fpp"
+        "${CMAKE_CURRENT_LIST_DIR}/AdcsUdpManager.fpp"
     SOURCES
-        "${CMAKE_CURRENT_LIST_DIR}/UdpManager.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/AdcsUdpManager.cpp"
 #   DEPENDS
 #       MyPackage_MyOtherModule
 )
@@ -26,10 +26,10 @@ register_fprime_library(
 ### Unit Tests ###
 # register_fprime_ut(
 #     AUTOCODER_INPUTS
-#         "${CMAKE_CURRENT_LIST_DIR}/UdpManager.fpp"
+#         "${CMAKE_CURRENT_LIST_DIR}/AdcsUdpManager.fpp"
 #     SOURCES
-#         "${CMAKE_CURRENT_LIST_DIR}/test/ut/UdpManagerTestMain.cpp"
-#         "${CMAKE_CURRENT_LIST_DIR}/test/ut/UdpManagerTester.cpp"
+#         "${CMAKE_CURRENT_LIST_DIR}/test/ut/AdcsUdpManagerTestMain.cpp"
+#         "${CMAKE_CURRENT_LIST_DIR}/test/ut/AdcsUdpManagerTester.cpp"
 #     DEPENDS
 #         STest # For rules-based testing
 #     UT_AUTO_HELPERS

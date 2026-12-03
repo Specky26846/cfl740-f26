@@ -1,28 +1,28 @@
 // ======================================================================
-// \title  UdpManager.hpp
+// \title  AdcsUdpManager.hpp
 // \author ganymede
-// \brief  hpp file for UdpManager component implementation class
+// \brief  hpp file for AdcsUdpManager component implementation class
 // ======================================================================
 
-#ifndef CubesatRef_UdpManager_HPP
-#define CubesatRef_UdpManager_HPP
+#ifndef CubesatRef_AdcsUdpManager_HPP
+#define CubesatRef_AdcsUdpManager_HPP
 
-#include "CubesatRef/Components/UdpManager/UdpManagerComponentAc.hpp"
+#include "CubesatRef/Components/AdcsUdpManager/AdcsUdpManagerComponentAc.hpp"
 
 namespace CubesatRef {
 
-class UdpManager final : public UdpManagerComponentBase {
+class AdcsUdpManager final : public AdcsUdpManagerComponentBase {
   public:
     // ----------------------------------------------------------------------
     // Component construction and destruction
     // ----------------------------------------------------------------------
 
-    //! Construct UdpManager object
-    UdpManager(const char* const compName  //!< The component name
+    //! Construct AdcsUdpManager object
+    AdcsUdpManager(const char* const compName  //!< The component name
     );
 
-    //! Destroy UdpManager object
-    ~UdpManager();
+    //! Destroy AdcsUdpManager object
+    ~AdcsUdpManager();
 
     U8 m_txData[PacketData::SERIALIZED_SIZE]; // Used to store data for the 
 

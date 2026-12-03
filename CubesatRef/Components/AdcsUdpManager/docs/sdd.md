@@ -1,4 +1,4 @@
-# CubesatRef::UdpManager
+# CubesatRef::AdcsUdpManager
 
 Component that handles sending and recieving UDP data
 
