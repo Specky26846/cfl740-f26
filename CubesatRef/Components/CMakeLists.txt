@@ -15,3 +15,4 @@ add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/CameraComponent/")
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/AprilTag/")
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/UdpManager/")
 
+add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/NodeUdpManager/")

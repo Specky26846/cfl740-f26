@@ -65,6 +65,10 @@ module fprimecubesat {
     instance udp
     instance udpBufferManager
 
+    instance nodeUdpManager
+    instance nodeUdp
+    instance nodeUdpBufferManager
+
   # ----------------------------------------------------------------------
   # Pattern graph specifiers
   # ----------------------------------------------------------------------
@@ -243,18 +247,26 @@ module fprimecubesat {
       # Udp Comms
       #udpManager.udpSendOut -> udp.$send
 
-      #udpManager.sendUdp -> udp.$send
+      udpManager.sendUdp -> udp.$send
 
       # Below is an example of how to send info via the UDP system
       #testHelper.send_to_other_component -> udpManager.receive_from_other_components
       
-      udp.$recv -> udpManager.udp_receive
 
       # Buffer allocation and return path
       udp.allocate          -> udpBufferManager.bufferGetCallee
       udp.deallocate        -> udpBufferManager.bufferSendIn
-      udpManager.bufferDeallocate -> udp.recvReturnIn
+      udpManager.bufferReturnOut -> udp.recvReturnIn
 
+      # Data delivery and ready signal
+      udp.$recv -> udpManager.udpDataIn
+
+
+      nodeUdp.$recv -> nodeUdpManager.udp_receive
+      # Buffer allocation and return path
+      nodeUdp.allocate          -> nodeUdpBufferManager.bufferGetCallee
+      nodeUdp.deallocate        -> nodeUdpBufferManager.bufferSendIn
+      nodeUdpManager.bufferDeallocate -> nodeUdp.recvReturnIn
     }
 
   }

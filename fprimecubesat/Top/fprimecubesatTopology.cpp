@@ -173,10 +173,16 @@ void setupTopology(const TopologyState& state) {
     udpBufferManager.setup(0x100, 0, mallocator, udpBins);
     
     udp.configureSend("127.0.0.1", 50010);  // Testing sending information to this port 
-    udp.configureRecv("192.168.2.31", 50005);  // Listen on my own port
+    udp.configureRecv("127.0.0.1", 50005);  // Listen on my own port
     Drv::SocketIpStatus udp_status = udp.open();
     Os::TaskString taskName("UdpRecvTask");
     udp.start(taskName);
+
+    nodeUdp.configureSend("127.0.0.1", 50010);  // Testing sending information to this port 
+    udp.configureRecv("192.168.2.31", 50005);  // Listen on my own port
+    Drv::SocketIpStatus nodeUdp_status = nodeUdp.open();
+    Os::TaskString nodetaskName("UdpRecvTask");
+    nodeUdp.start(nodetaskName);
 }
 
 void startRateGroups(Fw::TimeInterval interval) {
