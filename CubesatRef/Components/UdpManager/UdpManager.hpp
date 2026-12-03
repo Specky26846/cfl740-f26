@@ -8,6 +8,7 @@
 #define CubesatRef_UdpManager_HPP
 
 #include "CubesatRef/Components/UdpManager/UdpManagerComponentAc.hpp"
+#include <cstring>
 
 namespace CubesatRef {
 
@@ -24,25 +25,22 @@ class UdpManager final : public UdpManagerComponentBase {
     //! Destroy UdpManager object
     ~UdpManager();
 
-    U8 m_txData[PacketData::SERIALIZED_SIZE]; // Used to store data for the 
-
+    
   private:
     // ----------------------------------------------------------------------
     // Handler implementations for typed input ports
     // ----------------------------------------------------------------------
 
-    //! Handler implementation for receive_from_other_components
-    void receive_from_other_components_handler(FwIndexType portNum,                //!< The port number
-                                               U32 uuid,                           //!< a unique device identifier
-                                               const CubesatRef::PacketData& data  //!< The data to be transferred
-                                               ) override;
 
-    //! Handler implementation for udpDataIn
-    void udpDataIn_handler(FwIndexType portNum,  //!< The port number
-                           Fw::Buffer& buffer,
-                           const Drv::ByteStreamStatus& status) override;
+    static constexpr FwSizeType HEADER_SIZE = 7;
 
-    Fw::Buffer packetize(const CubesatRef::PacketData& data);
+    U16  m_lastSeq;
+    bool m_haveSeq;
+
+    void parse(const U8* p, FwSizeType size);
+    void udp_receive_handler(FwIndexType portNum,  //!< The port number
+                             Fw::Buffer& buffer,
+                             const Drv::ByteStreamStatus& status) override;
 };
 
 }  // namespace CubesatRef

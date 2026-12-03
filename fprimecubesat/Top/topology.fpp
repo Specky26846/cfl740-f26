@@ -243,19 +243,18 @@ module fprimecubesat {
       # Udp Comms
       #udpManager.udpSendOut -> udp.$send
 
-      udpManager.sendUdp -> udp.$send
+      #udpManager.sendUdp -> udp.$send
 
       # Below is an example of how to send info via the UDP system
       #testHelper.send_to_other_component -> udpManager.receive_from_other_components
       
+      udp.$recv -> udpManager.udp_receive
 
       # Buffer allocation and return path
       udp.allocate          -> udpBufferManager.bufferGetCallee
       udp.deallocate        -> udpBufferManager.bufferSendIn
-      udpManager.bufferReturnOut -> udp.recvReturnIn
+      udpManager.bufferDeallocate -> udp.recvReturnIn
 
-      # Data delivery and ready signal
-      udp.$recv -> udpManager.udpDataIn
     }
 
   }

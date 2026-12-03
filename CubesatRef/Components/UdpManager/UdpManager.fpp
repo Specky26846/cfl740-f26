@@ -7,18 +7,21 @@ module CubesatRef {
         @ TODO
         #async command send_message_tester (msg: string size 40)
 
-        event print_sent_message_to_console(msg: string size 40) severity activity high id 1 \
-            format "Sending message: {}"
+        async input port udp_receive: Drv.ByteStreamData
 
-        output port sendUdp: Drv.ByteStreamSend
+        # Give the buffer back after parsing
+        output port bufferDeallocate: Fw.BufferSend
 
-        async input port receive_from_other_components: OutToPacketizer     # Used to packetize data for sending out
-
-        event print_received_message(msg: string size 40) severity activity high id 2 \
-            format "Received message: {}"
-
-        sync input port udpDataIn: Drv.ByteStreamData   # Port to receive the data
-        output port bufferReturnOut: Fw.BufferSend      # weird port returning thing that I still don't get
+        event ReceivedU32(value: U32, seq: U16) severity activity high \
+            format "Got U32 {} (seq {})"
+        event RecievedTemp(value: F32, seq: U16) severity activity high \
+            format "Got temp {} (sec {})"
+        event ReceivedBlob(msgType: U8, seq: U16, $size: U32) severity activity low \
+            format "Got type {} seq {} size {}"
+        event BadPacket(reason: string size 40) severity warning high \
+            format "Bad packet: {}"
+        event SequenceGap(expected: U16, got: U16) severity warning low \
+            format "Seq gap: expected {} got {}"
 
         ##############################################################################
         #### Uncomment the following examples to start customizing your component ####
