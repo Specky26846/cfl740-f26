@@ -70,6 +70,10 @@ module fprimecubesat {
     instance udp
     instance udpBufferManager
 
+    instance nodeUdpManager
+    instance nodeUdp
+    instance nodeUdpBufferManager
+
   # ----------------------------------------------------------------------
   # Pattern graph specifiers
   # ----------------------------------------------------------------------
@@ -279,6 +283,13 @@ module fprimecubesat {
       # S-band RX buffers
       sbandRadio.allocate     -> ComCcsds.commsBufferManager.bufferGetCallee
       sbandRadio.deallocate   -> ComCcsds.commsBufferManager.bufferSendIn
+
+
+      nodeUdp.$recv -> nodeUdpManager.udp_receive
+      # Buffer allocation and return path
+      nodeUdp.allocate          -> nodeUdpBufferManager.bufferGetCallee
+      nodeUdp.deallocate        -> nodeUdpBufferManager.bufferSendIn
+      nodeUdpManager.bufferDeallocate -> nodeUdp.recvReturnIn
     }
 
   }

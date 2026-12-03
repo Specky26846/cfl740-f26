@@ -132,8 +132,8 @@ void configureTopology() {
         printf("[RADIO] Opened reset GPIO25\n");
     }
 
-    udp.configureSend("127.0.0.1", 50000);
-    Drv::SocketIpStatus udp_status = udp.open();
+    //udp.configureSend("127.0.0.1", 50000);
+    //Drv::SocketIpStatus udp_status = udp.open();
 }
 
 // Public functions for use in main program are namespaced with deployment name fprimecubesat
@@ -177,6 +177,12 @@ void setupTopology(const TopologyState& state) {
     Drv::SocketIpStatus udp_status = udp.open();
     Os::TaskString taskName("UdpRecvTask");
     udp.start(taskName);
+
+    nodeUdp.configureSend("127.0.0.1", 50010);  // Testing sending information to this port 
+    nodeUdp.configureRecv("192.168.0.237", 50005);  // Listen on my own port
+    Drv::SocketIpStatus nodeUdp_status = nodeUdp.open();
+    Os::TaskString nodetaskName("UdpRecvTask");
+    nodeUdp.start(nodetaskName);
 }
 
 void startRateGroups(Fw::TimeInterval interval) {

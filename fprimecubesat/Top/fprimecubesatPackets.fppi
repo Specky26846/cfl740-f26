@@ -224,4 +224,10 @@ telemetry packets fprimecubesatPackets {
   udpBufferManager.HiBuffs
   udpBufferManager.NoBuffs
   udpBufferManager.EmptyBuffs
+  
+  nodeUdpBufferManager.TotalBuffs
+  nodeUdpBufferManager.CurrBuffs
+  nodeUdpBufferManager.HiBuffs
+  nodeUdpBufferManager.NoBuffs
+  nodeUdpBufferManager.EmptyBuffs
 }

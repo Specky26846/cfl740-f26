@@ -88,6 +88,11 @@ module fprimecubesat {
     stack size Default.STACK_SIZE \
     priority 40
 
+  instance nodeUdpManager: CubesatRef.NodeUdpManager base id 0x1002D000 \
+    queue size Default.QUEUE_SIZE \
+    stack size Default.STACK_SIZE \
+    priority 40
+
   # ----------------------------------------------------------------------
   # Manager component instances (1Hz rate group)
   # ----------------------------------------------------------------------
@@ -112,7 +117,7 @@ module fprimecubesat {
     priority 60
 
   # S-band radio (SX1280 / LAMBDA80)
-  instance sbandRadio: Managers.SbandRadioManager base id 0x1002D000 \
+  instance sbandRadio: Managers.SbandRadioManager base id 0x1002E000 \
     queue size Default.QUEUE_SIZE \
     stack size Default.STACK_SIZE \
     priority 59
@@ -180,5 +185,8 @@ module fprimecubesat {
   instance udp: Drv.Udp base id 0x10036000 
 
   instance udpBufferManager: Svc.BufferManager base id 0x10037000 
+
+  instance nodeUdp: Drv.Udp base id 0x10038000
+  instance nodeUdpBufferManager: Svc.BufferManager base id 0x10039000 
 
 }
