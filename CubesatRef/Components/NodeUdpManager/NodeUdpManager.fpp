@@ -12,12 +12,16 @@ module CubesatRef {
 
         event ReceivedU32(value: U32, seq: U16) severity activity high \
             format "Got U32 {} (seq {})"
+        
         event RecievedTemp(value: F32, seq: U16) severity activity high \
             format "Got temp {} (sec {})"
+        
         event ReceivedBlob(msgType: U8, seq: U16, $size: U32) severity activity low \
             format "Got type {} seq {} size {}"
+        
         event BadPacket(reason: string size 40) severity warning high \
             format "Bad packet: {}"
+        
         event SequenceGap(expected: U16, got: U16) severity warning low \
             format "Seq gap: expected {} got {}"
 

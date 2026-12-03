@@ -178,10 +178,16 @@ void setupTopology(const TopologyState& state) {
     Os::TaskString taskName("UdpRecvTask");
     udp.start(taskName);
 
-    nodeUdp.configureSend("127.0.0.1", 50010);  // Testing sending information to this port 
-    nodeUdp.configureRecv("192.168.0.237", 50005);  // Listen on my own port
+    Svc::BufferManager::BufferBins nodeUdpBins;
+    memset(&nodeUdpBins, 0, sizeof(nodeUdpBins));
+    nodeUdpBins.bins[0].bufferSize = 1024;
+    nodeUdpBins.bins[0].numBuffers = 10;
+    nodeUdpBufferManager.setup(0x101, 0, mallocator, nodeUdpBins);
+
+    nodeUdp.configureSend("127.0.0.1", 60010);  // Testing sending information to this port 
+    nodeUdp.configureRecv("192.168.0.237", 60005);  // Listen on my own port
     Drv::SocketIpStatus nodeUdp_status = nodeUdp.open();
-    Os::TaskString nodetaskName("UdpRecvTask");
+    Os::TaskString nodetaskName("NodeUdpRecvTask");
     nodeUdp.start(nodetaskName);
 }
 
@@ -215,5 +221,8 @@ void teardownTopology(const TopologyState& state) {
 
     udp.stop();
     (void) udp.join();
+
+    nodeUdp.stop();
+    (void) nodeUdp.join();
 }
 };  // namespace fprimecubesat

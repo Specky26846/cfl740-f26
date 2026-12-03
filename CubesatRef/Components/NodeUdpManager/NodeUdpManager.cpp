@@ -12,7 +12,7 @@ namespace CubesatRef {
 // Component construction and destruction
 // ----------------------------------------------------------------------
 
-NodeUdpManager ::NodeUdpManager(const char* const compName) : NodeUdpManagerComponentBase(compName) {}
+NodeUdpManager ::NodeUdpManager(const char* const compName) : NodeUdpManagerComponentBase(compName), m_lastSeq(0), m_haveSeq(false) {}
 
 NodeUdpManager ::~NodeUdpManager() {}
 
