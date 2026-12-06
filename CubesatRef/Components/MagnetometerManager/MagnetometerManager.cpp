@@ -72,6 +72,14 @@ void MagnetometerManager::Managers_MagnetometerManagerStateMachine_action_doRead
     this->tlmWrite_MagX(mx);
     this->tlmWrite_MagY(my);
     this->tlmWrite_MagZ(mz);
+
+    // if connected to output port, send the latest reading to PacketBuilder
+    if (this->isConnected_dataOut_OutputPort(0)) { 
+        this->dataOut_out(0, Types::GeometricVector3(mx, my, mz));
+    }
+    if (this->isConnected_dataOut_OutputPort(1)) {
+        this->dataOut_out(1, Types::GeometricVector3(mx, my, mz));
+    }
 }
 
 // tries to read again, if it works we're back to running
@@ -89,6 +97,9 @@ void MagnetometerManager::Managers_MagnetometerManagerStateMachine_action_doFaul
         // if connected to output port, send the latest reading to PacketBuilder
         if (this->isConnected_dataOut_OutputPort(0)) { 
             this->dataOut_out(0, Types::GeometricVector3(mx, my, mz));
+        }
+        if (this->isConnected_dataOut_OutputPort(1)) {
+            this->dataOut_out(1, Types::GeometricVector3(mx, my, mz));
         }
 
         this->log_ACTIVITY_HI_StateChange(MagnetometerManager_SensorState::RUNNING);
@@ -115,6 +126,9 @@ void MagnetometerManager::Managers_MagnetometerManagerStateMachine_action_doSimR
     // if connected to output port, send the latest reading to PacketBuilder
     if (this->isConnected_dataOut_OutputPort(0)) { 
         this->dataOut_out(0, Types::GeometricVector3(mx, my, mz));
+    }
+    if (this->isConnected_dataOut_OutputPort(1)) {
+        this->dataOut_out(1, Types::GeometricVector3(mx, my, mz));
     }
 }
 

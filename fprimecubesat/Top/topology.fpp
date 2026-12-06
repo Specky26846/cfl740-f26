@@ -108,7 +108,7 @@ module fprimecubesat {
     connections fprimecubesat {
       # Rate Group 1 (1Hz cycle) output is connected to led's run input
       rateGroup1.RateGroupMemberOut[4] -> led.run
-      rateGroup2.RateGroupMemberOut[4] -> led2.run
+      rateGroup2.RateGroupMemberOut[5] -> led2.run
       # led's gpioSet output is connected to gpioDriver's gpioWrite input
       led.gpioSet -> gpioDriver.gpioWrite
       # led2's pin isn't confirmed yet - see gpioDriver3 note in instances.fpp
@@ -159,8 +159,7 @@ module fprimecubesat {
       rateGroup1.RateGroupMemberOut[5] -> systemManager.run
       rateGroup1.RateGroupMemberOut[6] -> tempManager.run
       rateGroup1.RateGroupMemberOut[7] -> navigationManager.run
-      rateGroup1.RateGroupMemberOut[8] -> imuManager.run
-      rateGroup1.RateGroupMemberOut[9] -> packetBuilder.run
+      rateGroup1.RateGroupMemberOut[8] -> packetBuilder.run
 
       # Rate group 2 (10Hz - fast periodic)
       rateGroupDriver.CycleOut[Ports_RateGroups.rateGroup2] -> rateGroup2.CycleIn
@@ -168,6 +167,7 @@ module fprimecubesat {
       rateGroup2.RateGroupMemberOut[1] -> radioManager.run
       rateGroup2.RateGroupMemberOut[2] -> magnetometerManager.run
       rateGroup2.RateGroupMemberOut[3] -> sbandRadio.run
+      rateGroup2.RateGroupMemberOut[4] -> imuManager.run
 
       # Rate group 3 (2.5Hz - infrastructure)
       rateGroupDriver.CycleOut[Ports_RateGroups.rateGroup3] -> rateGroup3.CycleIn
@@ -257,16 +257,19 @@ module fprimecubesat {
 
       # ADCS UDP Comms
       #adcsUdpManager.udpSendOut -> udp.$send
+      magnetometerManager.dataOut[1] -> adcsManager.magIn
+      imuManager.dataOut[1] -> adcsManager.imuIn
 
       adcsUdpManager.sendUdp -> udp.$send
       adcsUdpManager.adcsDataOut -> adcsManager.dataIn
+      adcsManager.dataOut -> adcsUdpManager.receive_from_other_components
 
       # Below is an example of how to send info via the UDP system
       #testHelper.send_to_other_component -> adcsUdpManager.receive_from_other_components
 
       # Buffer allocation and return path
-      udp.allocate          -> udpBufferManager.bufferGetCallee
-      udp.deallocate        -> udpBufferManager.bufferSendIn
+      udp.allocate -> udpBufferManager.bufferGetCallee
+      udp.deallocate -> udpBufferManager.bufferSendIn
       adcsUdpManager.bufferReturnOut -> udp.recvReturnIn
 
       # Data delivery and ready signal

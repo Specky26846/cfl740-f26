@@ -1,6 +1,6 @@
 module Managers {
 
-    # reads icm-20649 imu (accel + gyro) over i2c
+    # reads icm-20948 imu (accel + gyro) over i2c
     active component IMUManager {
 
         state machine instance imuSm: IMUManagerStateMachine
@@ -42,6 +42,11 @@ module Managers {
         telemetry GyroY: F32
         telemetry GyroZ: F32
 
+        # mag in gauss
+        #telemetry MagX: F32
+        #telemetry MagY: F32
+        #telemetry MagZ: F32
+
         # imu die temp in degrees c
         telemetry ImuTemp: F32
 
@@ -52,7 +57,7 @@ module Managers {
         output port healthOut: Managers.ComponentHealth
 
         # latest reading to the packet builder
-        output port dataOut: Managers.ImuSample
+        output port dataOut: [2] Managers.ImuSample
 
         # same reading to the system manager for landing detection
         output port motionOut: Managers.ImuSample

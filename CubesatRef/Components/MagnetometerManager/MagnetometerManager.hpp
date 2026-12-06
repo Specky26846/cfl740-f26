@@ -15,7 +15,7 @@ class MagnetometerManager final : public MagnetometerManagerComponentBase {
     void configure(U32 i2cAddress);
 
   private:
-    U32 m_i2cAddress = 0x20;
+    U32 m_i2cAddress = 0x21;
 
     static constexpr U8 POLL_REG = 0x00;
     static constexpr U8 POLL_XYZ = 0x70;

@@ -74,6 +74,12 @@ void IMUManager::Managers_IMUManagerStateMachine_action_doRead(
                                                   Types::GeometricVector3(gx, gy, gz), temp));
         }
 
+        // output ports to ADCS Python
+        if (this->isConnected_dataOut_OutputPort(1)) {
+            this->dataOut_out(1, Types::ImuData(Types::GeometricVector3(ax, ay, az),
+                                                Types::GeometricVector3(gx, gy, gz), temp));
+        }
+
     } else {
         this->log_ACTIVITY_HI_StateChange(IMUManager_SensorState::FAULT);
         if (this->isConnected_healthOut_OutputPort(0)) {

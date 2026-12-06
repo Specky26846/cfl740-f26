@@ -114,7 +114,7 @@ void configureTopology() {
 
     // Configure manager I2C addresses
     imuManager.configure(0x69);
-    magnetometerManager.configure(0x20);
+    magnetometerManager.configure(0x21);
     navigationManager.configure();
 
      if (!radioSpi.open(0, 1, Drv::SpiFrequency::SPI_FREQUENCY_1MHZ)) {
@@ -173,7 +173,7 @@ void setupTopology(const TopologyState& state) {
     udpBufferManager.setup(0x100, 0, mallocator, udpBins);
     
     udp.configureSend("127.0.0.1", 50010);  // Testing sending information to this port 
-    udp.configureRecv("127.0.0.1", 50005);  // Listen on my own port
+    udp.configureRecv("0.0.0.0", 50005);  // Listen on my own port
     Drv::SocketIpStatus udp_status = udp.open();
     Os::TaskString taskName("UdpRecvTask");
     udp.start(taskName);

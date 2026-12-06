@@ -41,7 +41,7 @@ module Managers {
         output port healthOut: Managers.ComponentHealth
 
         # latest reading to the packet builder
-        output port dataOut: Managers.MagSample
+        output port dataOut: [2] Managers.MagSample
 
 
         # i2c ports for rm3100

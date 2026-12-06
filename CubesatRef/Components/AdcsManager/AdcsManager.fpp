@@ -31,9 +31,12 @@ module Managers {
         ###############################################################################
         
         async input port dataIn: CubesatRef.OutToPacketizer  # Port to receive the data from UdpManger
+        
+        async input port magIn: Managers.MagSample  # Port to receive the magnetometer data
 
-        # latest reading to the packet builder
-        # output port dataOut: Managers.AttitudeData
+        async input port imuIn: Managers.ImuSample  # Port to receive the IMU data
+        
+        output port dataOut: CubesatRef.OutToPacketizer  # Port to send the data to UdpManger
         
         @ Port for requesting the current time
         time get port timeCaller
