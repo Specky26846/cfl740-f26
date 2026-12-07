@@ -144,6 +144,7 @@ void PacketBuilder ::run_handler(FwIndexType portNum, U32 context) {
 
     if (this->isConnected_rapOut_OutputPort(0)) {
         this->rapOut_out(0, rap, 0);
+        this->sbandOut_out(0, rap, 0);
     }
 
     // tell SystemManager's watchdog we're still alive

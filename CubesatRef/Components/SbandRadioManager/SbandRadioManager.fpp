@@ -132,6 +132,9 @@ module Managers {
         @ Ticks (0.1s each) with no uplink before reverting the radio to its default settings (0 = disabled)
         param LINK_LOSS_TICKS: U32 default 6000
 
+        @ Ticks (0.1 s each) between RAP beacons (0 = never send beacons)
+        param BEACON_PERIOD_TICKS: U32 default 10
+
         # ------ Events -------
 
         @ Result of GET_STATUS command

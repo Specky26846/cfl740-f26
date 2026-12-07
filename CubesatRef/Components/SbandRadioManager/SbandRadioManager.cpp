@@ -684,6 +684,7 @@ void SbandRadioManager ::pingIn_handler(FwIndexType portNum, U32 key) {
 void SbandRadioManager ::run_handler(FwIndexType portNum, U32 context) {
     this->m_ticksSinceUplink++;
     this->m_ticksSinceTx++;
+    this->m_ticksSinceBeacon++;
 
     switch (this->m_radioState.e) {
         case SbandRadioManager_RadioState::UNINITIALIZED:
@@ -840,11 +841,23 @@ void SbandRadioManager ::TX_TEST_STOP_cmdHandler(FwOpcodeType opCode, U32 cmdSeq
 
 void SbandRadioManager ::rapIn_handler(FwIndexType portNum, Fw::ComBuffer& data, U32 context) {
     const U32 numBytes = static_cast<U32>(data.getSize());
+    const bool forced = (context == 1);   // 1 = SEND_SBAND_BEACON command, 0 = automatic beacon
 
     // Only send from a quiet RX state; never interrupt a transmission or a TX_TEST
     if (this->m_radioState != SbandRadioManager_RadioState::RX || this->m_txInProgress || this->m_testActive) {
-        this->log_WARNING_LO_RapPacketDropped(numBytes, this->m_radioState);
+        if (forced) {
+            this->log_WARNING_LO_RapPacketDropped(numBytes, this->m_radioState);
+        }
         return;
+    }
+
+    // Automatic beacons
+    if (!forced) {
+        Fw::ParamValid valid;
+        const U32 beaconPeriod = this->paramGet_BEACON_PERIOD_TICKS(valid);
+        if (beaconPeriod == 0 || this->m_ticksSinceBeacon < beaconPeriod) {
+            return;
+        }
     }
 
     // Wrap the RAP bytes without copying - valid until this handler returns, which is fine
@@ -852,6 +865,7 @@ void SbandRadioManager ::rapIn_handler(FwIndexType portNum, Fw::ComBuffer& data,
     Fw::Buffer rapBuffer(data.getBuffAddr(), data.getSize());
     ComCfg::FrameContext context_unused;
     this->m_txFromRap = true;
+    this->m_ticksSinceBeacon = 0;   // beacon period restarts
     this->transmitFrame_internalInterfaceHandler(rapBuffer, context_unused);
 }
 

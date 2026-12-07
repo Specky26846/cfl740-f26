@@ -67,6 +67,8 @@ class SbandRadioManager final : public SbandRadioManagerComponentBase {
     U32 m_testPacketCount = 0;
     U8 m_testPayload[32] = {0};
 
+    U32 m_ticksSinceBeacon = 0;
+
     // ----------------------------------------------------------------------
     // SX1280 command opcodes (Semtech SX1280 user guide, command table)
     // ----------------------------------------------------------------------
