@@ -132,6 +132,30 @@ void configureTopology() {
         printf("[RADIO] Opened reset GPIO25\n");
     }
 
+    // S-band radio (SX1280 / LAMBDA80): SPI0 CE0 = /dev/spidev0.0 (433 radio is on CE1)
+    if (!sbandSpi.open(0, 0, Drv::SpiFrequency::SPI_FREQUENCY_1MHZ)) {
+        printf("[SBAND] Failed to open /dev/spidev0.0\n");
+    } else {
+        printf("[SBAND] Opened /dev/spidev0.0\n");
+    }
+
+    // S-band NRESET: GPIO17, output, starting HIGH (radio running)
+    if (sbandResetGpio.open("/dev/gpiochip0", 17,
+                            Drv::LinuxGpioDriver::GpioConfiguration::GPIO_OUTPUT,
+                            Fw::Logic::HIGH) != Os::File::Status::OP_OK) {
+        printf("[SBAND] Failed to open reset GPIO17\n");
+    } else {
+        printf("[SBAND] Opened reset GPIO17\n");
+    }
+
+    // S-band BUSY: GPIO27, input
+    if (sbandBusyGpio.open("/dev/gpiochip0", 27,
+                           Drv::LinuxGpioDriver::GpioConfiguration::GPIO_INPUT) != Os::File::Status::OP_OK) {
+        printf("[SBAND] Failed to open BUSY GPIO27\n");
+    } else {
+        printf("[SBAND] Opened BUSY GPIO27\n");
+    }
+
     //udp.configureSend("127.0.0.1", 50000);
     //Drv::SocketIpStatus udp_status = udp.open();
 }
