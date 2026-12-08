@@ -213,7 +213,7 @@ Drv::I2cStatus MagnetometerManager::readMagData(F32& mx, F32& my, F32& mz) {
 
         // throttle the event log - event bandwidth over the radio is limited
         if (++m_readCount % READ_LOG_INTERVAL == 0) {
-            log_ACTIVITY_LO_MagReading(mx, my, mz);
+            log_DIAGNOSTIC_MagReading(mx, my, mz);
         }
     }
 

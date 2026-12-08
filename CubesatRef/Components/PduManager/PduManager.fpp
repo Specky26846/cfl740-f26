@@ -55,7 +55,7 @@ module Managers {
             format "PduManager: {}"
 
         event PduReading(vbatt: F32, i3v3: F32, i5v0: F32) \
-            severity activity low \
+            severity diagnostic \
             format "PDU reading: VBATT {f} V, I_3V3 {f} A, I_5V0 {f} A"
 
         # standard fprime ports

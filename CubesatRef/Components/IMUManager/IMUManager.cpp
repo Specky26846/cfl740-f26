@@ -215,7 +215,7 @@ Drv::I2cStatus IMUManager::readImuData(F32& ax, F32& ay, F32& az,
     
         // throttle the event log - event bandwidth over the radio is limited
         if (++m_readCount % READ_LOG_INTERVAL == 0) {
-            log_ACTIVITY_LO_ImuReading(ax, ay, az, gx, gy, gz, temp);
+            log_DIAGNOSTIC_ImuReading(ax, ay, az, gx, gy, gz, temp);
         }
     }
 

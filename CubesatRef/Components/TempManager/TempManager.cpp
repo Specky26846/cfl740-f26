@@ -54,7 +54,7 @@ void TempManager::Managers_TempManagerStateMachine_action_doRead(
         }
 
         if (++m_readCount % READ_LOG_INTERVAL == 0) {
-            this->log_ACTIVITY_LO_TempReading(temperature);
+            this->log_DIAGNOSTIC_TempReading(temperature);
         }
     } else {
         this->log_ACTIVITY_HI_StateChange(TempManager_SensorState::FAULT);

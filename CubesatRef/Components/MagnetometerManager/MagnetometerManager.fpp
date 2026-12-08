@@ -26,7 +26,7 @@ module Managers {
             format "Magnetometer calibration started"
 
         event MagReading(mx: F32, my: F32, mz: F32) \
-            severity activity low \
+            severity diagnostic \
             format "Mag reading: X={f} uT, Y={f} uT, Z={f} uT"
 
         # mag field xyz in microtesla

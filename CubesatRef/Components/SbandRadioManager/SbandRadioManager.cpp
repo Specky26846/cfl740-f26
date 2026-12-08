@@ -460,7 +460,7 @@ void SbandRadioManager ::finishTx(bool success) {
 
     if (wasRap) {
         if (success) {
-            this->log_ACTIVITY_HI_RapPacketSent(static_cast<U32>(sentBytes));
+            this->log_DIAGNOSTIC_RapPacketSent(static_cast<U32>(sentBytes));
         }
         return;  // RAP packets are not part of the F' com stack - no comStatus
     }

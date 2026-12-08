@@ -11,7 +11,7 @@ namespace {
 
 // i2c addresses of the two ads7828s (A1/A0 = LL and LH)
 constexpr U8 ADC0_ADDR = 0x48; // 3V3 rail
-constexpr U8 ADC1_ADDR = 0x4b; // 5V rail
+constexpr U8 ADC1_ADDR = 0x49; // 5V rail
 constexpr U8 CHANNELS_PER_ADC = 8;
 
 // command byte bits - see ads7828 datasheet page 11
@@ -108,7 +108,7 @@ void PduManager::Managers_PduManagerStateMachine_action_doRead(
     if (status == Drv::I2cStatus::I2C_OK) {
         this->writeTelemetry(readings);
         if (++m_readCount % READ_LOG_INTERVAL == 0) {
-            this->log_ACTIVITY_LO_PduReading(readings.vbattRawV, readings.i3v3, readings.i5v0);
+            this->log_DIAGNOSTIC_PduReading(readings.vbattRawV, readings.i3v3, readings.i5v0);
         }
     } else {
         this->log_ACTIVITY_HI_StateChange(PduManager_SensorState::FAULT);

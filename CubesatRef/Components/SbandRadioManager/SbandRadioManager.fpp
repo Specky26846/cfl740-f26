@@ -229,7 +229,7 @@ module Managers {
 
         @ A RAP packet from rapIn was transmitted
         event RapPacketSent(numBytes: U32) \
-            severity activity high \
+            severity diagnostic \
             format "S-band RAP packet transmitted ({} bytes)"
 
         @ A RAP packet from rapIn could not be sent

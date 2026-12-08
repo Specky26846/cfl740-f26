@@ -38,7 +38,7 @@ module Managers {
             format "TempManager: {}"
 
         event TempReading(temperature: F32) \
-            severity activity low \
+            severity diagnostic \
             format "Temp reading: {f} C"
 
         # standard fprime ports

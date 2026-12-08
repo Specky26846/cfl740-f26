@@ -29,7 +29,7 @@ module Managers {
             accelX: F32, accelY: F32, accelZ: F32, \
             gyroX: F32, gyroY: F32, gyroZ: F32, \
             imuTemp: F32) \
-            severity activity low \
+            severity diagnostic \
             format "IMU reading - Accel (m/s^2): [{}, {}, {}], Gyro (deg/s): [{}, {}, {}], Temp (C): {}"
 
         # accel in m/s^2
