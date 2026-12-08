@@ -4,6 +4,7 @@
 #include <Fw/Logger/Logger.hpp>
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
+#include <cstring>
 #include <ctime>
 #include <fstream>
 #include <iomanip>
@@ -47,6 +48,14 @@ void AprilTag::processImage_handler(FwIndexType portNum, const Fw::StringBase& i
 }
 
 bool AprilTag::processImage(const char* imagePath) {
+    const char* lastSlash = std::strrchr(imagePath, '/');
+    const char* filename = lastSlash ? lastSlash + 1 : imagePath;
+    int cameraId = -1;
+    if (std::strncmp(filename, "camera", 6) == 0 &&
+        filename[6] >= '0' && filename[6] <= '3' && filename[7] == '_') {
+        cameraId = filename[6] - '0';
+    }
+
     cv::Mat gray = cv::imread(imagePath, cv::IMREAD_GRAYSCALE);
     if (gray.empty()) {
         Fw::Logger::log("AprilTag: cannot read image %s\n", imagePath);
@@ -95,11 +104,15 @@ bool AprilTag::processImage(const char* imagePath) {
 
     // AprilTag reads the OpenCV grayscale buffer directly
     image_u8_t image = {gray.cols, gray.rows, static_cast<int>(gray.step), gray.data};
-    zarray_t* detections = apriltag_detector_detect(m_detector, &image);
+    zarray_t* detections = apriltag_detector_detect(m_detector, &image);    
+    // Check if any tags were detected and log the result
+    const bool tagDetected = zarray_size(detections) > 0;
+    Fw::Logger::log("AprilTag: camera %d | %s\n",
+                cameraId, tagDetected ? "detected" : "not detected");
 
     csv << std::setprecision(17);
     if (csv.tellp() == 0) {
-        csv << "frame,timestamp,tag_id,tx,ty,tz,r11,r12,r13,r21,r22,r23,r31,r32,r33\n";
+        csv << "frame,camera_id,timestamp,tag_id,tx,ty,tz,r11,r12,r13,r21,r22,r23,r31,r32,r33\n";
     }
 
     // Use one UTC processing timestamp for every CSV row from this frame.
@@ -113,7 +126,7 @@ bool AprilTag::processImage(const char* imagePath) {
 
     // Keep frames with no detections: -1 means no tag, nan means no pose.
     if (zarray_size(detections) == 0) {
-        csv << m_frame << ',' << timestamp.str() << ",-1";
+        csv << m_frame << ',' << cameraId << ',' << timestamp.str() << ",-1";
         for (int i = 0; i < 12; ++i) {
             csv << ",nan";
         }
@@ -152,7 +165,7 @@ bool AprilTag::processImage(const char* imagePath) {
             poseData.set_r33(static_cast<F32>(MATD_EL(pose.R, 2, 2)));
         }
 
-        csv << m_frame << ',' << timestamp.str() << ',' << detection->id;
+        csv << m_frame << ',' << cameraId << ',' << timestamp.str() << ',' << detection->id;
         for (int row = 0; row < 3; ++row) {
             csv << ',' << MATD_EL(pose.t, row, 0);
         }
