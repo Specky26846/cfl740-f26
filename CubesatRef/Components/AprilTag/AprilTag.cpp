@@ -104,7 +104,11 @@ bool AprilTag::processImage(const char* imagePath) {
 
     // AprilTag reads the OpenCV grayscale buffer directly
     image_u8_t image = {gray.cols, gray.rows, static_cast<int>(gray.step), gray.data};
-    zarray_t* detections = apriltag_detector_detect(m_detector, &image);
+    zarray_t* detections = apriltag_detector_detect(m_detector, &image);    
+    // Check if any tags were detected and log the result
+    const bool tagDetected = zarray_size(detections) > 0;
+    Fw::Logger::log("AprilTag: camera %d | %s\n",
+                cameraId, tagDetected ? "detected" : "not detected");
 
     csv << std::setprecision(17);
     if (csv.tellp() == 0) {
