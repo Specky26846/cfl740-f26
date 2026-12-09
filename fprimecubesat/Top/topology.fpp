@@ -45,6 +45,7 @@ module fprimecubesat {
     instance radioResetGpio
     instance sbandResetGpio
     instance sbandBusyGpio
+    instance ftuGpio
 
     # Manager instances
     instance systemManager
@@ -58,6 +59,7 @@ module fprimecubesat {
     instance packetBuilder
     instance adcsUdpManager
     instance adcsManager
+    instance ftuManager
 
     # Bus driver instances
     instance imuI2cDriver
@@ -238,6 +240,9 @@ module fprimecubesat {
 
       # RadioManager -> reset GPIO (RST pin, GPIO25)
       radioManager.resetPin -> radioResetGpio.gpioWrite
+
+      # FTU GPIO output to drive the FTU cut signal (GPIO19)
+      ftuManager.gpioSet -> ftuGpio.gpioWrite
 
       # RadioManager -> SPI driver
       radioManager.spiWriteRead -> radioSpi.SpiWriteRead

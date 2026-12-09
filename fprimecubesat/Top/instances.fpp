@@ -127,6 +127,11 @@ module fprimecubesat {
     stack size Default.STACK_SIZE \
     priority 40
 
+  instance ftuManager: Managers.FtuManager base id 0x1002F000 \
+    queue size Default.QUEUE_SIZE \
+    stack size Default.STACK_SIZE \
+    priority 40
+
   # ----------------------------------------------------------------------
   # Manager component instances (originally 10Hz rate group)
   #
@@ -175,6 +180,9 @@ module fprimecubesat {
   instance sbandSpi: Drv.LinuxSpiDriver base id 0x1001A000
   instance sbandResetGpio: Drv.LinuxGpioDriver base id 0x1001B000
   instance sbandBusyGpio: Drv.LinuxGpioDriver base id 0x1001C000
+
+  # FTU cut signal (GPIO19)
+  instance ftuGpio: Drv.LinuxGpioDriver base id 0x1001D000
 
   # Bus driver instances
   instance imuI2cDriver: Drv.LinuxI2cDriver base id 0x10030000

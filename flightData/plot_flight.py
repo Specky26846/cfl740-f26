@@ -34,10 +34,17 @@ COLS = (
 ).split(",")
 QUAT = ["quat_q0", "quat_q1", "quat_q2", "quat_q3"]  # q0 = scalar part
 SUN = ["sun_x", "sun_y", "sun_z"]
+GPS = ["latitude", "longitude", "altitude", "ground_speed"]
 
 # Assumed scale factors (raw values otherwise)
 ACCEL_LSB_PER_G = 16384.0   # +/-2 g full scale; accel_z ~16900 at rest ~= 1 g
 CPU_TEMP_SCALE = 0.1        # cpu_temp reported in tenths of a degree C
+# GPS scaling, from PacketBuilder.cpp packField calls
+GPS_DEG_SCALE = 1e7         # latitude / longitude: degrees * 1e7 (I32)
+GPS_ALT_SCALE = 1e5         # altitude: metres above MSL * 1e5 (U32)
+GPS_SPEED_SCALE = 1e3       # ground_speed: m/s * 1000 (U16)
+GPS_MIN_SATS = 4            # NavigationManager MIN_SATELLITES_FOR_FIX
+EARTH_R_M = 6371000.0
 GAP_S = 5                   # break lines across time gaps longer than this
 
 # Reference palette (validated categorical order) + neutral inks
@@ -59,8 +66,17 @@ plt.rcParams.update({
 def load(path):
     with open(path) as f:
         has_header = f.readline().startswith("unix_time")
-    # names=COLS pads short (older) rows with NaN
-    df = pd.read_csv(path, header=None, names=COLS, skiprows=1 if has_header else 0)
+    # names=COLS pads short (older) rows with NaN; rows with too many fields
+    # (two packets run together on one line) are dropped and reported
+    long_rows = []
+    def too_long(fields):
+        long_rows.append(fields)
+        return None
+    df = pd.read_csv(path, header=None, names=COLS, skiprows=1 if has_header else 0,
+                     engine="python", on_bad_lines=too_long)
+    if long_rows:
+        print(f"dropping {len(long_rows)} row(s) with more than {len(COLS)} fields "
+              f"(merged packets), unix_time {[r[0] for r in long_rows]}")
     bad = df.unix_time.isna()
     if bad.any():
         print(f"dropping {bad.sum()} blank/corrupt row(s) at CSV line(s) {(df.index[bad] + 1).tolist()}")
@@ -78,6 +94,20 @@ def load(path):
     # ADCS: all zeros means no UDP packet from the EKF yet
     df.loc[(df[QUAT] == 0).all(axis=1), QUAT] = np.nan
     df.loc[(df[SUN] == 0).all(axis=1), SUN] = np.nan
+    # GPS: lat = lon = 0 means no fix yet; fewer than GPS_MIN_SATS satellites
+    # means the receiver lost the fix and the beacon repeats the last position
+    nofix = ((df.latitude == 0) & (df.longitude == 0)) | (df.num_satellites < GPS_MIN_SATS)
+    df["lat_deg"] = (df.latitude / GPS_DEG_SCALE).mask(nofix)
+    df["lon_deg"] = (df.longitude / GPS_DEG_SCALE).mask(nofix)
+    df["alt_m"] = (df.altitude / GPS_ALT_SCALE).mask(nofix | (df.altitude == 0))
+    df["speed_mps"] = (df.ground_speed / GPS_SPEED_SCALE).mask(nofix)
+    fix = df.lat_deg.notna()
+    if fix.any():  # local east/north metres from the first fix (equirectangular)
+        lat0, lon0 = df.lat_deg[fix].iloc[0], df.lon_deg[fix].iloc[0]
+        df["east_m"] = np.radians(df.lon_deg - lon0) * EARTH_R_M * np.cos(np.radians(lat0))
+        df["north_m"] = np.radians(df.lat_deg - lat0) * EARTH_R_M
+    else:
+        df["east_m"] = df["north_m"] = np.nan
     df["quat_norm"] = np.sqrt((df[QUAT] ** 2).sum(axis=1, min_count=4))
     df["sun_norm"] = np.sqrt((df[SUN] ** 2).sum(axis=1, min_count=3))
     w, x, y, z = (df[c] / df.quat_norm for c in QUAT)
@@ -116,7 +146,7 @@ def mark_sessions(ax, df, label=False):
         if label:
             ax.annotate(f"boot {int(s)}", (t0, 1), xycoords=("data", "axes fraction"),
                         xytext=(3, -2), textcoords="offset points", va="top",
-                        fontsize=8, color=MUTED)
+                        fontsize=8, color=MUTED, annotation_clip=True)
 
 
 def fmt_time(ax):
@@ -285,6 +315,53 @@ def main():
         save(fig, out, "07_attitude.png")
     else:
         print("no ADCS quaternion / sun vector data in this file, skipping 07_attitude.png")
+
+    # ---- 8. GPS ----------------------------------------------------------
+    fix = raw.lat_deg.notna()
+    if fix.any():
+        fig = plt.figure(figsize=(11, 8.5))
+        fig.suptitle("GPS", x=0.01, ha="left", fontsize=14, fontweight="semibold", color=INK)
+        gs = fig.add_gridspec(3, 2, width_ratios=[1, 1.6])
+        amap = fig.add_subplot(gs[:, 0])
+        aalt = fig.add_subplot(gs[0, 1])
+        aspd = fig.add_subplot(gs[1, 1], sharex=aalt)
+        asat = fig.add_subplot(gs[2, 1], sharex=aalt)
+        g = raw[fix]
+        mins = (g.t - g.t.iloc[0]).dt.total_seconds() / 60
+        sc = amap.scatter(g.east_m, g.north_m, c=mins, cmap="viridis", s=6, lw=0)
+        amap.plot(g.east_m.iloc[0], g.north_m.iloc[0], "o", mfc="none", mec=INK, ms=9)
+        amap.annotate("first fix", (g.east_m.iloc[0], g.north_m.iloc[0]), xytext=(8, 4),
+                      textcoords="offset points", fontsize=8, color=INK2)
+        amap.set_aspect("equal", adjustable="datalim")
+        amap.set_title("Ground track")
+        amap.set_xlabel("East (m)"); amap.set_ylabel("North (m)")
+        cb = fig.colorbar(sc, ax=amap, orientation="horizontal", pad=0.1, shrink=0.9)
+        cb.set_label("minutes since first fix", color=INK2, fontsize=9)
+        cb.outline.set_visible(False)
+        aalt.plot(df.t, df.alt_m, color=C[0])
+        aalt.set_title("Altitude (MSL)"); aalt.set_ylabel("m")
+        aspd.plot(df.t, df.speed_mps, color=C[1])
+        aspd.set_title("Ground speed"); aspd.set_ylabel("m/s")
+        asat.step(df.t, df.num_satellites, color=C[2], where="post")
+        asat.set_title("Satellites in use"); asat.set_ylabel("count")
+        asat.set_ylim(bottom=0)
+        pad = max((g.t.iloc[-1] - g.t.iloc[0]) * 0.03, pd.Timedelta(seconds=30))
+        aalt.set_xlim(g.t.iloc[0] - pad, g.t.iloc[-1] + pad)  # zoom to the fix window
+        for a in (aalt, aspd, asat):
+            mark_sessions(a, df, label=(a is aalt))
+        for a in (aalt, aspd):
+            a.tick_params(labelbottom=False)
+        fmt_time(asat)
+        fig.text(0.01, -0.01,
+                 f"{fix.sum()} of {len(raw)} rows have a fix "
+                 f"(first {g.lat_deg.iloc[0]:.6f}, {g.lon_deg.iloc[0]:.6f}). "
+                 f"Rows with no fix (lat = lon = 0, or < {GPS_MIN_SATS} satellites) are left out "
+                 "of position, altitude and speed. Track is local east/north from the first fix.",
+fontsize=8, color=MUTED, ha="left")
+        fig.tight_layout()
+        save(fig, out, "08_gps.png")
+    else:
+        print("no GPS fix in this file, skipping 08_gps.png")
 
     print(sess.to_string())
     print("always-zero:", dead)

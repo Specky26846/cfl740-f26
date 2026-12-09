@@ -30,7 +30,7 @@ module CubesatRef {
         time get port timeCaller
 
         @ Enables command handling
-        import Fw.Command
+        @ import Fw.Command
 
         @ Enables event handling
         import Fw.Event

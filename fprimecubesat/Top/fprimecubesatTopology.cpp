@@ -132,6 +132,15 @@ void configureTopology() {
         printf("[RADIO] Opened reset GPIO25\n");
     }
 
+    // FTU pin: GPIO19 on the Pi 4's main GPIO chip, output, starting low (FTU not cut)
+    if (ftuGpio.open("/dev/gpiochip0", 19,
+                            Drv::LinuxGpioDriver::GpioConfiguration::GPIO_OUTPUT,
+                            Fw::Logic::LOW) != Os::File::Status::OP_OK) {
+        printf("[FTU] Failed to open FTU GPIO19\n");
+    } else {
+        printf("[FTU] Opened FTU GPIO19\n");
+    }
+
     // S-band radio (SX1280 / LAMBDA80): SPI0 CE0 = /dev/spidev0.0 (433 radio is on CE1)
     if (!sbandSpi.open(0, 0, Drv::SpiFrequency::SPI_FREQUENCY_1MHZ)) {
         printf("[SBAND] Failed to open /dev/spidev0.0\n");

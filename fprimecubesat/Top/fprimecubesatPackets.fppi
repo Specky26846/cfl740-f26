@@ -24,6 +24,7 @@ telemetry packets fprimecubesatPackets {
     pduManager.Reg3v3Temp
     pduManager.Reg5v0Temp
     tempManager.Temperature
+    ftuManager.FtuState
   }
 
   packet Attitude id 3 group 1 {
