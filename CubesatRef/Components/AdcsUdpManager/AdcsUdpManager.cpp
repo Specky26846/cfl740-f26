@@ -55,11 +55,11 @@ void AdcsUdpManager ::udpDataIn_handler(FwIndexType portNum, Fw::Buffer& buffer,
     }
     Fw::String str;
     str.format("%" PRIu32, uuid);
-    this->log_ACTIVITY_HI_print_sent_message_to_console(str);
+    this->log_DIAGNOSTIC_print_sent_message_to_console(str);
     // Currently not doing anything with this data
     this->adcsDataOut_out(0, uuid, payloadArray); // port number is 0 bc only one port
     this->bufferReturnOut_out(0, buffer);
-    this->log_ACTIVITY_HI_print_received_message(str);
+    this->log_DIAGNOSTIC_print_received_message(str);
 }
 
 }  // namespace CubesatRef

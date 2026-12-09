@@ -31,6 +31,10 @@ void AdcsManager ::magIn_handler(FwIndexType portNum, const Types::GeometricVect
     m_mag = data;
 }
 
+void AdcsManager :: gpsIn_handler(FwIndexType portNum, const Types::GpsData& data) {
+    m_gps = data;
+}
+
 void AdcsManager ::imuIn_handler(FwIndexType portNum, const Types::ImuData& data) {
     m_imu = data;
     CubesatRef::PacketData packet;
@@ -42,7 +46,9 @@ void AdcsManager ::imuIn_handler(FwIndexType portNum, const Types::ImuData& data
         accel.get_x(), accel.get_y(), accel.get_z(),  // slots 0-2
         gyro.get_x(),  gyro.get_y(),  gyro.get_z(),   // slots 3-5
         m_mag.get_x(), m_mag.get_y(), m_mag.get_z(),  // slots 6-8 (latest mag reading)
-        // 9-14 for GPS later
+        static_cast<F32>(m_gps.get_latitude()),
+        static_cast<F32>(m_gps.get_longitude()),
+        m_gps.get_altitude()  // slots 9-11 (latest gps reading)
     };
 
     // copy each float's raw bits into a U32 slot (memcpy, not a cast, so the bits are kept)
@@ -70,7 +76,20 @@ void AdcsManager ::dataIn_handler(FwIndexType portNum, U32 uuid, const CubesatRe
     std::memcpy(&sunVectorY, &data[5], sizeof(F32));
     F32 sunVectorZ;
     std::memcpy(&sunVectorZ, &data[6], sizeof(F32));
-    this->log_ACTIVITY_HI_AdcsDataPulled(quatScalar, quatX, quatY, quatZ, sunVectorX, sunVectorY, sunVectorZ);
+    this->log_DIAGNOSTIC_AdcsDataPulled(quatScalar, quatX, quatY, quatZ, sunVectorX, sunVectorY, sunVectorZ);
+
+    // send the ADCS data to the PacketBuilder
+    Types::AdcsData adcsData;
+    adcsData.set_q0(quatScalar);
+    adcsData.set_q1(quatX);
+    adcsData.set_q2(quatY);
+    adcsData.set_q3(quatZ);
+    adcsData.set_sunX(sunVectorX);
+    adcsData.set_sunY(sunVectorY);
+    adcsData.set_sunZ(sunVectorZ);
+    if (this->isConnected_adcsSample_OutputPort(0)) {
+        this->adcsSample_out(0, adcsData);
+    }
 }
 
 }  // namespace Managers

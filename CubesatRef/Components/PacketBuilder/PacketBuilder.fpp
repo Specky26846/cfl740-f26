@@ -57,5 +57,8 @@ module CubesatRef {
         @ Receive the latest AprilTag pose
         async input port poseIn: Managers.PoseSample drop
 
+        @ Receive the latest ADCS data
+        async input port adcsIn: Managers.AdcsSample drop
+
     }
 }

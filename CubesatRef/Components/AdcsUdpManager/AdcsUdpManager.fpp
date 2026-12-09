@@ -6,7 +6,8 @@ module CubesatRef {
         # This should be overridden by the developers with a useful command/port
         #async command send_message_tester (msg: string size 40)
 
-        event print_sent_message_to_console(msg: string size 40) severity activity high id 1 \
+        event print_sent_message_to_console(msg: string size 40) \
+            severity diagnostic id 1 \
             format "Sending message: {}"
 
         output port sendUdp: Drv.ByteStreamSend
@@ -15,7 +16,8 @@ module CubesatRef {
 
         async input port receive_from_other_components: OutToPacketizer     # Used to packetize data for sending out
 
-        event print_received_message(msg: string size 40) severity activity high id 2 \
+        event print_received_message(msg: string size 40) \
+            severity diagnostic id 2 \
             format "Received message: {}"
 
         sync input port udpDataIn: Drv.ByteStreamData   # Port to receive the data

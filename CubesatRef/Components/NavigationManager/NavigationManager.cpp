@@ -152,9 +152,12 @@ void NavigationManager::reportGpsTelemetry(F64 lat, F64 lon, F32 alt, F32 speed,
     this->tlmWrite_GroundSpeed(speed);
     this->tlmWrite_NumSatellites(numSats);
 
-    // if connected to output port, send the latest reading to PacketBuilder
-    if (this->isConnected_dataOut_OutputPort(0)) {
-        this->dataOut_out(0, Types::GpsData(lat, lon, alt, speed, numSats));
+    // send the latest reading to PacketBuilder [0] and AdcsManager [1]
+    const Types::GpsData gps(lat, lon, alt, speed, numSats);
+    for (FwIndexType i = 0; i < 2; ++i) {
+        if (this->isConnected_dataOut_OutputPort(i)) {
+            this->dataOut_out(i, gps);
+        }
     }
 
 

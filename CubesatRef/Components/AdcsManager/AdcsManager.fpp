@@ -23,7 +23,7 @@ module Managers {
         telemetry sunVectorZ: F32
 
         event AdcsDataPulled(quatScalar: F32, quatX: F32, quatY: F32, quatZ: F32, sunVectorX: F32, sunVectorY: F32, sunVectorZ: F32) \
-            severity activity high \
+            severity diagnostic \
             format "ADCS data pulled: Quaternion: [{f}, {f}, {f}, {f}], Sun Vector: [{f}, {f}, {f}]"
 
         ###############################################################################
@@ -35,8 +35,12 @@ module Managers {
         async input port magIn: Managers.MagSample  # Port to receive the magnetometer data
 
         async input port imuIn: Managers.ImuSample  # Port to receive the IMU data
+
+        async input port gpsIn: Managers.GpsSample  # Port to receive the GPS data
         
         output port dataOut: CubesatRef.OutToPacketizer  # Port to send the data to UdpManger
+
+        output port adcsSample: Managers.AdcsSample  # quaternion + sun vector to PacketBuilder
         
         @ Port for requesting the current time
         time get port timeCaller

@@ -209,7 +209,7 @@ void setupTopology(const TopologyState& state) {
     nodeUdpBufferManager.setup(0x101, 0, mallocator, nodeUdpBins);
 
     nodeUdp.configureSend("127.0.0.1", 60010);  // Testing sending information to this port 
-    nodeUdp.configureRecv("192.168.0.237", 60005);  // Listen on my own port
+    nodeUdp.configureRecv("192.168.1.1", 60005);  // Listen on my own port
     Drv::SocketIpStatus nodeUdp_status = nodeUdp.open();
     Os::TaskString nodetaskName("NodeUdpRecvTask");
     nodeUdp.start(nodetaskName);

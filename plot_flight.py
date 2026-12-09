@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Plot CFL740 flight telemetry CSV (no header row).
+"""Plot CFL740 flight telemetry CSV.
+
+Reads both the older files (56 columns, no header row) and the newer ones
+(header row, plus quaternion and sun vector columns); missing columns are NaN.
 
 Usage:  python3 plot_flight.py flightData_2026-12-01.csv [out_dir]
 Writes PNGs to out_dir (default: plots_<csv name>/ next to the CSV).
@@ -26,8 +29,11 @@ COLS = (
     "pose_tx,pose_ty,pose_tz,"
     "pose_r11,pose_r12,pose_r13,"
     "pose_r21,pose_r22,pose_r23,"
-    "pose_r31,pose_r32,pose_r33"
+    "pose_r31,pose_r32,pose_r33,"
+    "quat_q0,quat_q1,quat_q2,quat_q3,sun_x,sun_y,sun_z"
 ).split(",")
+QUAT = ["quat_q0", "quat_q1", "quat_q2", "quat_q3"]  # q0 = scalar part
+SUN = ["sun_x", "sun_y", "sun_z"]
 
 # Assumed scale factors (raw values otherwise)
 ACCEL_LSB_PER_G = 16384.0   # +/-2 g full scale; accel_z ~16900 at rest ~= 1 g
@@ -51,7 +57,10 @@ plt.rcParams.update({
 
 
 def load(path):
-    df = pd.read_csv(path, header=None, names=COLS)
+    with open(path) as f:
+        has_header = f.readline().startswith("unix_time")
+    # names=COLS pads short (older) rows with NaN
+    df = pd.read_csv(path, header=None, names=COLS, skiprows=1 if has_header else 0)
     bad = df.unix_time.isna()
     if bad.any():
         print(f"dropping {bad.sum()} blank/corrupt row(s) at CSV line(s) {(df.index[bad] + 1).tolist()}")
@@ -66,6 +75,15 @@ def load(path):
     for c in ["tmp1", "tmp2", "batt_v", "batt_i", "v_3v3", "i_3v3",
               "v_5v0", "i_5v0", "v_vbatt", "i_vbatt"]:
         df.loc[df[c] == 0, c] = np.nan
+    # ADCS: all zeros means no UDP packet from the EKF yet
+    df.loc[(df[QUAT] == 0).all(axis=1), QUAT] = np.nan
+    df.loc[(df[SUN] == 0).all(axis=1), SUN] = np.nan
+    df["quat_norm"] = np.sqrt((df[QUAT] ** 2).sum(axis=1, min_count=4))
+    df["sun_norm"] = np.sqrt((df[SUN] ** 2).sum(axis=1, min_count=3))
+    w, x, y, z = (df[c] / df.quat_norm for c in QUAT)
+    df["roll_deg"] = np.degrees(np.arctan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y)))
+    df["pitch_deg"] = np.degrees(np.arcsin(np.clip(2 * (w * y - z * x), -1, 1)))
+    df["yaw_deg"] = np.degrees(np.arctan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)))
     df["accel_x_g"] = df.accel_x / ACCEL_LSB_PER_G
     df["accel_y_g"] = df.accel_y / ACCEL_LSB_PER_G
     df["accel_z_g"] = df.accel_z / ACCEL_LSB_PER_G
@@ -152,7 +170,9 @@ def main():
     # ---- 1. Overview: packets & sessions --------------------------------
     sess = raw.groupby("session").agg(start=("t", "min"), end=("t", "max"),
                                       packets=("packet_count", "max"), rows=("t", "size"))
-    dead = [c for c in COLS if c not in ("num_resets",) and (raw[c] == 0).all()]
+    missing = [c for c in COLS if raw[c].isna().all()]  # not in this (older) CSV
+    dead = [c for c in COLS if c not in ("num_resets",) and c not in missing
+            and (raw[c].fillna(0) == 0).all()]
     fig, ax = plt.subplots(figsize=(11, 4))
     for (s, r), col in zip(sess.iterrows(), C * 3):
         d = raw[raw.session == s]
@@ -233,8 +253,43 @@ def main():
     fig.tight_layout()
     save(fig, out, "06_computer.png")
 
+    # ---- 7. Attitude (ADCS EKF) ------------------------------------------
+    if raw.quat_q0.notna().any() or raw.sun_x.notna().any():
+        fig, (aq, ae, asun) = plt.subplots(3, 1, figsize=(11, 8.5), sharex=True)
+        fig.suptitle("Attitude (ADCS EKF)", x=0.01, ha="left",
+                     fontsize=14, fontweight="semibold", color=INK)
+        for c, lab, col in zip(QUAT, ["q0 (scalar)", "q1", "q2", "q3"], C):
+            aq.plot(df.t, df[c], color=col, label=lab, lw=1.1)
+        aq.plot(df.t, df.quat_norm, color=INK, alpha=0.4, lw=1, ls="--", label="|q|")
+        aq.set_title("Quaternion"); aq.set_ylabel("component")
+        aq.legend(loc="upper right", ncol=5, bbox_to_anchor=(1, 1.22))
+        for c, lab, col in zip(["roll_deg", "pitch_deg", "yaw_deg"], ["roll", "pitch", "yaw"], C):
+            ang = df[c].copy()
+            ang[ang.diff().abs() > 180] = np.nan  # don't draw the ±180° wraparound
+            ae.plot(df.t, ang, color=col, label=lab, lw=1.1)
+        ae.set_title("Euler angles (ZYX, from normalized quaternion)"); ae.set_ylabel("deg")
+        ae.set_yticks([-180, -90, 0, 90, 180])
+        ae.legend(loc="upper right", ncol=3, bbox_to_anchor=(1, 1.22))
+        for c, lab, col in zip(SUN, ["X", "Y", "Z"], C):
+            asun.plot(df.t, df[c], color=col, label=lab, lw=1.1)
+        asun.plot(df.t, df.sun_norm, color=INK, alpha=0.4, lw=1, ls="--", label="|s|")
+        asun.set_title("Sun vector"); asun.set_ylabel("component")
+        asun.legend(loc="upper right", ncol=4, bbox_to_anchor=(1, 1.22))
+        for a in (aq, ae, asun):
+            mark_sessions(a, df, label=(a is aq))
+        fmt_time(asun)
+        fig.text(0.01, -0.01, "Rows with all-zero quaternion / sun vector (no EKF data yet) are "
+                 "left out. Assumes q0 is the scalar part (AdcsManager quatScalar).",
+                 fontsize=8, color=MUTED, ha="left")
+        fig.tight_layout()
+        save(fig, out, "07_attitude.png")
+    else:
+        print("no ADCS quaternion / sun vector data in this file, skipping 07_attitude.png")
+
     print(sess.to_string())
     print("always-zero:", dead)
+    if missing:
+        print("not in this CSV:", missing)
 
 
 if __name__ == "__main__":

@@ -39,9 +39,11 @@ class AdcsManager final : public AdcsManagerComponentBase {
     void dataIn_handler(FwIndexType portNum, U32 uuid, const CubesatRef::PacketData& data) override;
     void magIn_handler(FwIndexType portNum, const Types::GeometricVector3& data) override;
     void imuIn_handler(FwIndexType portNum, const Types::ImuData& data) override;
+    void gpsIn_handler(FwIndexType portNum, const Types::GpsData& data) override;
 
     Types::ImuData m_imu;
     Types::GeometricVector3 m_mag;
+    Types::GpsData m_gps;
 };
 
 }  // namespace Managers

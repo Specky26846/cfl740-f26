@@ -38,6 +38,19 @@ module Types {
         numSatellites: U8
     }
 
+    struct AdcsData {
+        @ quaternion
+        q0: F32
+        q1: F32
+        q2: F32
+        q3: F32
+
+        @ sun vector
+        sunX: F32
+        sunY: F32
+        sunZ: F32
+    }
+
     @ Latest pose from one AprilTag
     struct TagPose {
         tagId: U16
@@ -88,5 +101,8 @@ module Managers {
 
     @ Send a pose estimate to PacketBuilder
     port PoseSample(data: Types.TagPose)
+
+    @ Send the latest quaternion + sun vector to PacketBuilder
+    port AdcsSample(data: Types.AdcsData)
 
 }

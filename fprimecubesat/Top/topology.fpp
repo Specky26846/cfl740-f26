@@ -234,6 +234,7 @@ module fprimecubesat {
       tempManager.dataOut -> packetBuilder.tempIn
       pduManager.dataOut -> packetBuilder.pduIn
       navigationManager.dataOut -> packetBuilder.gpsIn
+      adcsManager.adcsSample -> packetBuilder.adcsIn
 
       # RadioManager -> reset GPIO (RST pin, GPIO25)
       radioManager.resetPin -> radioResetGpio.gpioWrite
@@ -259,6 +260,7 @@ module fprimecubesat {
       #adcsUdpManager.udpSendOut -> udp.$send
       magnetometerManager.dataOut[1] -> adcsManager.magIn
       imuManager.dataOut[1] -> adcsManager.imuIn
+      navigationManager.dataOut[1] -> adcsManager.gpsIn
 
       adcsUdpManager.sendUdp -> udp.$send
       adcsUdpManager.adcsDataOut -> adcsManager.dataIn

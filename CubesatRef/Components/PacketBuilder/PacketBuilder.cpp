@@ -47,7 +47,8 @@ static const char* const CSV_HEADER =
     "pose_tx,pose_ty,pose_tz,"
     "pose_r11,pose_r12,pose_r13,"
     "pose_r21,pose_r22,pose_r23,"
-    "pose_r31,pose_r32,pose_r33";
+    "pose_r31,pose_r32,pose_r33,"
+    "quat_q0,quat_q1,quat_q2,quat_q3,sun_x,sun_y,sun_z";
 
 // same as python's struct.pack(fmt, int(value)): truncate toward zero, little-endian,
 // and if the value doesn't fit (or isn't a number) python's except branch writes zeros
@@ -119,6 +120,10 @@ void PacketBuilder ::gpsIn_handler(FwIndexType portNum, const Types::GpsData& da
 
 void PacketBuilder ::poseIn_handler(FwIndexType portNum, const Types::TagPose& data) {
     m_pose = data;
+}
+
+void PacketBuilder ::adcsIn_handler(FwIndexType portNum, const Types::AdcsData& data) {
+    m_adcs = data;
 }
 
 void PacketBuilder ::buildRap(Fw::ComBuffer& rap, std::ostream& csv) {
@@ -255,10 +260,22 @@ void PacketBuilder ::serializeBeacon(Fw::ComBuffer& beacon, std::ostream& csv) {
         m_pose.get_r31(), m_pose.get_r32(), m_pose.get_r33()
     };
 
+    const F32 adcsValues[] = {
+        m_adcs.get_q0(), m_adcs.get_q1(), m_adcs.get_q2(), m_adcs.get_q3(),
+        m_adcs.get_sunX(), m_adcs.get_sunY(), m_adcs.get_sunZ()
+    };
+
     // Keep decimal values in the packet and CSV
     csv << std::setprecision(std::numeric_limits<F32>::max_digits10);
 
     for (F32 value : poseValues) {
+        const Fw::SerializeStatus status =
+            beacon.serializeFrom(value, Fw::Endianness::LITTLE);
+        FW_ASSERT(status == Fw::FW_SERIALIZE_OK, status);
+        csv << value << ',';
+    }
+
+    for (F32 value : adcsValues) {
         const Fw::SerializeStatus status =
             beacon.serializeFrom(value, Fw::Endianness::LITTLE);
         FW_ASSERT(status == Fw::FW_SERIALIZE_OK, status);
