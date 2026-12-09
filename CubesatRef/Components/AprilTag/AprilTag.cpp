@@ -108,7 +108,7 @@ bool AprilTag::processImage(const char* imagePath) {
     // Check if any tags were detected and log the result
     const bool tagDetected = zarray_size(detections) > 0;
     Fw::Logger::log("AprilTag: camera %d | %s\n",
-                cameraId, tagDetected ? "detected" : "not detected");
+                cameraId, tagDetected ? "detected" : "AprilTag not detected");
 
     csv << std::setprecision(17);
     if (csv.tellp() == 0) {
