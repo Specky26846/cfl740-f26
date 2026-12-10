@@ -20,6 +20,14 @@ module Managers {
             severity activity high \
             format "FTU cut signal sent to GPIO"
 
+        event FtuGpioWriteFailed(status: Drv.GpioStatus) \
+            severity warning high \
+            format "FTU GPIO write failed: {}"
+
+        event FtuGpioNotConnected \
+            severity warning high \
+            format "FTU gpioSet port is not connected"
+
         @ Current FTU cut state
         telemetry FtuState: Fw.On
 

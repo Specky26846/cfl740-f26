@@ -28,6 +28,10 @@ class FtuManager final : public FtuManagerComponentBase {
     // ----------------------------------------------------------------------
     // Handler implementations for commands
     // ----------------------------------------------------------------------
+    //! Write the FTU pin and report any driver error as an event
+    void setPin(Fw::Logic level);
+
+    static constexpr U32 FTU_CUT_HOLD_SECONDS = 15;  // How long the cut pin is held HIGH
     Fw::On m_state = Fw::On::OFF;
     
     //! Handler implementation for command FTU_CUT

@@ -192,9 +192,9 @@ void PacketBuilder ::serializeBeacon(Fw::ComBuffer& beacon, std::ostream& csv) {
         diskFree = 0;
     }
 
-    packField<U32>(beacon, csv, this->getTime().getSeconds());  // unix_time
-    packField<U16>(beacon, csv, m_beaconCount);                  // packet_count
-    packField<U16>(beacon, csv, 0);                              // num_resets - not tracked yet
+    packField<U32>(beacon, csv, this->getTime().getSeconds()); // unix_time
+    packField<U16>(beacon, csv, m_beaconCount); // packet_count
+    packField<U16>(beacon, csv, 0);  // num_resets - NOT TRACKED YET
 
     // imu as raw counts
     packField<I16>(beacon, csv, m_imu.get_gyro().get_x() * IMU_GYRO_LSB_PER_DPS);
