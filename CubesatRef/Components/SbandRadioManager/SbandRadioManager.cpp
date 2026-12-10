@@ -329,7 +329,7 @@ bool SbandRadioManager ::configureRadio() {
         freqHz = static_cast<U32>(SbandDefaults::FREQUENCY_HZ);
         txPower = static_cast<I8>(SbandDefaults::TX_POWER_DBM);
         sf = static_cast<U8>(SbandDefaults::SPREADING_FACTOR);
-        bandwidth = SbandBandwidth::BW_812_KHZ;
+        bandwidth = static_cast<SbandBandwidth::T>(SbandDefaults::BANDWIDTH);
         codingRate = static_cast<U8>(SbandDefaults::CODING_RATE);
     }
 
