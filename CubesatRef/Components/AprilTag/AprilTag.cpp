@@ -15,11 +15,11 @@ namespace Vision {
 namespace {
 constexpr char CSV_PATH[] = "poses.csv";
 
-// Camera 0, single-camera mode, calibrated at 640x480
-constexpr F64 FX = 983.0738549582002;
-constexpr F64 FY = 958.3931773136603;
-constexpr F64 CX = 130.5908795240388;
-constexpr F64 CY = 100.27366846146512;
+// Camera 1 calibration at 640x480 in flight still mode, shared by all cameras.
+constexpr F64 FX = 1151.5824927634;
+constexpr F64 FY = 1148.8228904888194;
+constexpr F64 CX = 342.62836629263586;
+constexpr F64 CY = 226.64503264944352;
 constexpr F64 TAG_SIZE_METERS = 0.065;
 }
 
@@ -63,11 +63,11 @@ bool AprilTag::processImage(const char* imagePath) {
     }
 
     // Lens distortion coefficients in k1, k2, p1, p2, k3 order
-    constexpr F64 K1 = -0.4225254762255126;
-    constexpr F64 K2 = 0.40528981951368803;
-    constexpr F64 P1 = 0.01736466886094117;
-    constexpr F64 P2 = -0.02578802961941483;
-    constexpr F64 K3 = 1.7693540422569356;
+    constexpr F64 K1 = 0.4111560781989047;
+    constexpr F64 K2 = -5.314940258329459;
+    constexpr F64 P1 = 0.0014712083629277242;
+    constexpr F64 P2 = 0.013437779813575412;
+    constexpr F64 K3 = 33.14110853720963;
 
     // Remove lens distortion before detecting tags. Equivalent to
     // cv::undistort(gray, out, K, D, K), but built from imgproc only because
