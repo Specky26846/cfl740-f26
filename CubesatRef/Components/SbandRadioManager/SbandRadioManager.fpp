@@ -6,6 +6,7 @@ module Managers {
         constant TX_POWER_DBM = 12
         constant SPREADING_FACTOR = 7
         constant CODING_RATE = 1
+        constant BANDWIDTH = SbandBandwidth.BW_203_KHZ
     }
 
     @ SX1280 LoRa bandwidth options
