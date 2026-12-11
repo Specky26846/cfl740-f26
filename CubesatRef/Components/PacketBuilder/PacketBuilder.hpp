@@ -57,6 +57,8 @@ class PacketBuilder final : public PacketBuilderComponentBase {
 
     void SEND_SBAND_BEACON_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) override;
 
+    void testWatchdogHang_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) override;
+
     // store latest readings in a csv file on the SD card
     void storeData(const std::string& line);
 
@@ -73,6 +75,8 @@ class PacketBuilder final : public PacketBuilderComponentBase {
     Types::AdcsData m_adcs;
     Types::SystemData m_sys;
     U32 m_beaconCount = 0;
+
+    bool m_simulateHang = false;
 
   };
 }  // namespace CubesatRef

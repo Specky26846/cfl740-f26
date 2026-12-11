@@ -151,6 +151,11 @@ void PacketBuilder ::run_handler(FwIndexType portNum, U32 context) {
     this->buildRap(rap, csv);
     this->storeData(csv.str());
 
+    if (m_simulateHang) { // for watchdog testing
+        // Os::Task::delay(Fw::TimeInterval(60, 0));
+        return;  // no beacon, no heartbeat
+    }
+
     if (this->isConnected_rapOut_OutputPort(0)) {
         this->rapOut_out(0, rap, 0);
         this->sbandOut_out(0, rap, 0);
@@ -162,6 +167,11 @@ void PacketBuilder ::run_handler(FwIndexType portNum, U32 context) {
     }
 
     m_beaconCount++;
+}
+
+void PacketBuilder :: testWatchdogHang_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) {
+    m_simulateHang = true;
+    this->cmdResponse_out(opCode, cmdSeq, Fw::CmdResponse::OK);
 }
 
 void PacketBuilder ::SEND_SBAND_BEACON_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) {

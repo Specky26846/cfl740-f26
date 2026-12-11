@@ -55,6 +55,9 @@ module CubesatRef {
             severity warning low \
             format "SEND_SBAND_BEACON: sbandOut is not connected"
 
+        @ test watchdog by simulating a hang in PacketBuilder
+        async command testWatchdogHang
+
         @ Receive the latest AprilTag pose
         async input port poseIn: Managers.PoseSample drop
 
