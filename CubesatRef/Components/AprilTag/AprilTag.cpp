@@ -20,7 +20,7 @@ constexpr F64 FX = 1151.5824927634;
 constexpr F64 FY = 1148.8228904888194;
 constexpr F64 CX = 342.62836629263586;
 constexpr F64 CY = 226.64503264944352;
-constexpr F64 TAG_SIZE_METERS = 0.065;
+constexpr F64 TAG_SIZE_METERS = 0.030;
 }
 
 AprilTag::AprilTag(const char* name) : AprilTagComponentBase(name) {
