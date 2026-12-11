@@ -18,7 +18,27 @@ SystemManager::SystemManager(const char* const compName)
       m_gpsFaultActive(false),
       m_magFaultActive(false),
       m_ledToggle(false),
-      m_rebootIssued(false) {}
+      m_rebootIssued(false) {
+
+    // update the reboot count in reboot.txt
+    const char* const filepath = "/home/cfl740/Documents/reboot.txt"; 
+
+    std::ifstream inFile(filepath);
+
+    if (!inFile) {
+        std::cerr << "Error opening reboot.txt.\n";
+    }
+
+    // Read the reboot count from the file
+    inFile >> m_rebootCount;
+    m_rebootCount++;
+    inFile.close();
+
+    // Place updated reboot count in file
+    std::ofstream outFile(filepath);
+    outFile << m_rebootCount;
+    outFile.close();
+}
 
 SystemManager::~SystemManager() {}
 
@@ -33,6 +53,10 @@ void SystemManager::run_handler(FwIndexType portNum, U32 context) {
     if (m_ticksSinceHeartbeat == HEARTBEAT_TIMEOUT_TICKS) {  // == so it fires once per outage, not every tick after
         this->log_WARNING_HI_HeartbeatLost(m_ticksSinceHeartbeat);
         this->systemMgrSm_sendSignal_heartbeatLost();     // NOMINAL/DEGRADED/LANDED -> REBOOT, reboot runs next tick
+    }
+
+    if (this->isConnected_systemSample_OutputPort(0)) {
+        this->systemSample_out(0, Types::SystemData(m_rebootCount));
     }
 }
 
@@ -145,26 +169,6 @@ void SystemManager::Managers_SystemManagerStateMachine_action_performReboot(
     if (rc != 0) {
         this->log_ACTIVITY_HI_RebootFailed();
     }
-
-    // now update the reboot count in reboot.txt
-    std::string filepath = "~/reboot.txt";
-    std::ifstream inFile(filepath);
-
-    if (!inFile) {
-        std::cerr << "Error opening reboot.txt.\n";
-    }
-
-    // Read the reboot count from the file
-    inFile >> m_rebootCount;
-    m_rebootCount++;
-    inFile.close();
-
-    systemSample_out(0, Types::SystemData(m_rebootCount));  // send new count to PacketBuilder
-
-    // Place updated reboot count in file
-    std::ofstream outFile(filepath);
-    outFile << m_rebootCount;
-    outFile.close();
 }
 
 // on the ground, emit telemetry and keep the status led solid on
