@@ -3,6 +3,8 @@
 #include "CubesatRef/Components/SystemManager/SystemManager.hpp"
 #include <cmath>
 #include <cstdlib>
+#include <iostream>
+#include <fstream>
 
 namespace Managers {
 
@@ -138,10 +140,31 @@ void SystemManager::Managers_SystemManagerStateMachine_action_performReboot(
     }
     m_rebootIssued = true;
     this->log_WARNING_HI_SystemRebooting();  
-    int rc = std::system("sudo /sbin/reboot");
+    int rc = std::system("sudo reboot -h");
+    // above requires that I give the program sudo priveleges in /etc/sudoers.d/fprimecubesat with NOPASSWD
     if (rc != 0) {
         this->log_ACTIVITY_HI_RebootFailed();
     }
+
+    // now update the reboot count in reboot.txt
+    std::string filepath = "~/reboot.txt";
+    std::ifstream inFile(filepath);
+
+    if (!inFile) {
+        std::cerr << "Error opening reboot.txt.\n";
+    }
+
+    // Read the reboot count from the file
+    inFile >> m_rebootCount;
+    m_rebootCount++;
+    inFile.close();
+
+    systemSample_out(0, Types::SystemData(m_rebootCount));  // send new count to PacketBuilder
+
+    // Place updated reboot count in file
+    std::ofstream outFile(filepath);
+    outFile << m_rebootCount;
+    outFile.close();
 }
 
 // on the ground, emit telemetry and keep the status led solid on

@@ -90,6 +90,7 @@ class SystemManager final : public SystemManagerComponentBase {
     bool m_landed = false;
     U32 m_stillTicks = 0;
     U32 m_moveTicks = 0;
+    U32 m_rebootCount = 0;  // how many times the system has rebooted
     static constexpr U64 LANDING_ARM_SECONDS = 3600;  // ignore the first hour of flight
     static constexpr F32 STILL_ACCEL_TOL_G = 0.05f;   // | |a| - 1g | must be under this
     static constexpr F32 STILL_GYRO_TOL_DPS = 2.0f;   // |w| must be under this

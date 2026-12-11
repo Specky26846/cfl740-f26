@@ -38,6 +38,10 @@ module Types {
         numSatellites: U8
     }
 
+    struct SystemData {
+        rebootCount: U32
+    }
+    
     struct AdcsData {
         @ quaternion
         q0: F32
@@ -95,6 +99,9 @@ module Managers {
     port PduSample(data: Types.PowerData)
     port GpsSample(data: Types.GpsData)
     port CameraEnable(enabled: bool)
+
+    @ Data from SystemManager to PacketBuilder
+    port SystemSample(data: Types.SystemData)
 
     @ Path to a completed image that is ready to read
     port ImageFile(imagePath: string size 512)

@@ -31,6 +31,7 @@ module CubesatRef {
         async input port tempIn: Managers.TempSample drop
         async input port pduIn: Managers.PduSample drop
         async input port gpsIn: Managers.GpsSample drop
+        async input port sysIn: Managers.SystemSample drop
 
         @ Output port to send the RAP packet to the radio
         output port rapOut: Fw.Com

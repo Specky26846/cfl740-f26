@@ -47,6 +47,7 @@ class PacketBuilder final : public PacketBuilderComponentBase {
     void gpsIn_handler(FwIndexType portNum, const Types::GpsData& data) override;
     void poseIn_handler(FwIndexType portNum, const Types::TagPose& data) override;
     void adcsIn_handler(FwIndexType portNum, const Types::AdcsData& data) override;
+    void sysIn_handler(FwIndexType portNum, const Types::SystemData& data) override;
 
     // serialize the beacon fields in the same order as BEACON_DEFINITION in the encode.py
     void serializeBeacon(Fw::ComBuffer& beacon, std::ostream& csv);
@@ -70,6 +71,7 @@ class PacketBuilder final : public PacketBuilderComponentBase {
     Types::GpsData m_gps;
     Types::TagPose m_pose;
     Types::AdcsData m_adcs;
+    Types::SystemData m_sys;
     U32 m_beaconCount = 0;
 
   };

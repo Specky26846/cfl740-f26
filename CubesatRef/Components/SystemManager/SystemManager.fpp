@@ -27,6 +27,9 @@ module Managers {
         # tells the camera to stop on the ground and resume if the landing was a false alarm
         output port cameraEnable: Managers.CameraEnable
 
+        @ output for for system telem to PacketBuilder
+        output port systemSample: Managers.SystemSample
+
         # commands
         async command REPORT_STATUS opcode 0
         async command INJECT_COMPONENT_FAULT opcode 1

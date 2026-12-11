@@ -230,6 +230,8 @@ module fprimecubesat {
 
     connections fprimecubesat {
       packetBuilder.rapOut -> radioManager.rapIn
+
+      systemManager.systemSample -> packetBuilder.sysIn
       
       imuManager.dataOut -> packetBuilder.imuIn
       magnetometerManager.dataOut -> packetBuilder.magIn

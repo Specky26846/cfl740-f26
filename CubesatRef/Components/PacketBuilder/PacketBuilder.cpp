@@ -126,6 +126,10 @@ void PacketBuilder ::adcsIn_handler(FwIndexType portNum, const Types::AdcsData& 
     m_adcs = data;
 }
 
+void PacketBuilder ::sysIn_handler(FwIndexType portNum, const Types::SystemData& data) {
+    m_sys = data;
+}
+
 void PacketBuilder ::buildRap(Fw::ComBuffer& rap, std::ostream& csv) {
     Fw::ComBuffer beacon;
     this->serializeBeacon(beacon, csv);
