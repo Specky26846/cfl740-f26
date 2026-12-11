@@ -48,7 +48,7 @@ module Managers {
         state LANDED {
             on tick do { runLanded }        # on the ground, report and keep the led on
             on gpsFault enter DEGRADED      # only data from gps emitted after landing
-            on landingCancelled enter NOMINAL        # landing cancelled, back to normal operation
+            on landingCancelled enter NOMINAL # landing cancelled, back to normal operation
             on heartbeatLost enter REBOOT   # PacketBuilder stopped building beacons
         }
 

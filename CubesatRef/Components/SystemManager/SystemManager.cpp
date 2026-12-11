@@ -164,7 +164,7 @@ void SystemManager::Managers_SystemManagerStateMachine_action_performReboot(
     }
     m_rebootIssued = true;
     this->log_WARNING_HI_SystemRebooting();  
-    int rc = std::system("sudo reboot -h");
+    int rc = std::system("sudo -n reboot -h");
     // above requires that I give the program sudo priveleges in /etc/sudoers.d/fprimecubesat with NOPASSWD
     if (rc != 0) {
         this->log_ACTIVITY_HI_RebootFailed();
