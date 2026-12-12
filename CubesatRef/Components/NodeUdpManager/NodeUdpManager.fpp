@@ -13,7 +13,7 @@ module CubesatRef {
         event ReceivedU32(value: U32, seq: U16) severity activity high \
             format "Got U32 {} (seq {})"
         
-        event RecievedTemp(value: F32, seq: U16) severity activity high \
+        event RecievedTemp(value: F32, seq: U16) severity diagnostic \
             format "Got temp {} (sec {})"
         
         event ReceivedBlob(msgType: U8, seq: U16, $size: U32) severity activity low \

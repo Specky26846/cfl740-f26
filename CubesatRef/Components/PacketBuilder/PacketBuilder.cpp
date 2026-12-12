@@ -284,9 +284,6 @@ void PacketBuilder ::serializeBeacon(Fw::ComBuffer& beacon, std::ostream& csv) {
         m_adcs.get_sunX(), m_adcs.get_sunY(), m_adcs.get_sunZ()
     };
 
-    // Add the latest Node temperature to the beacon
-    packField<F32>(beacon, csv, m_node.get_temperature());
-
     // Keep decimal values in the packet and CSV
     csv << std::setprecision(std::numeric_limits<F32>::max_digits10);
 
@@ -303,6 +300,9 @@ void PacketBuilder ::serializeBeacon(Fw::ComBuffer& beacon, std::ostream& csv) {
         FW_ASSERT(status == Fw::FW_SERIALIZE_OK, status);
         csv << value << ',';
     }
+
+    // Add the latest Node temperature to the beacon
+    packField<F32>(beacon, csv, m_node.get_temperature());
 }
 
 void PacketBuilder::storeData(const std::string& line) {

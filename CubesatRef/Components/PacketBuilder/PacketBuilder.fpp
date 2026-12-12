@@ -21,7 +21,8 @@ module CubesatRef {
         param set port prmSetOut
 
         @ Rate Group Tick - build and send one RAP packet per tick
-        async input port run: Svc.Sched
+        @ if the queue is full, old sample is dropped
+        async input port run: Svc.Sched drop
 
         @ Sync latest readings from the managers
             @ async so we use the PacketBuilder's own queue (no mutex needed)

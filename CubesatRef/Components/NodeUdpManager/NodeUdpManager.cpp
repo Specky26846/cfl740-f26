@@ -88,7 +88,7 @@ void NodeUdpManager::parse(const U8* p, FwSizeType size) {
             F32 temp;
             memcpy(&temp, &bits, sizeof(temp));
             this->nodeTempOut_out(0, temp);
-            this->log_ACTIVITY_HI_RecievedTemp(temp, seq);
+            this->log_DIAGNOSTIC_RecievedTemp(temp, seq);
             } else {
                 this->log_WARNING_HI_BadPacket(Fw::LogStringArg("type 2 wrong size"));
             }
