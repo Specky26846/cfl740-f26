@@ -41,6 +41,10 @@ module Types {
     struct SystemData {
         rebootCount: U32
     }
+
+    struct NodeData {
+        temperature: F32
+    }
     
     struct AdcsData {
         @ quaternion
@@ -112,4 +116,9 @@ module Managers {
     @ Send the latest quaternion + sun vector to PacketBuilder
     port AdcsSample(data: Types.AdcsData)
 
+}
+
+module CubesatRef {
+    @ Latest readings from NodeUdpManager to PacketBuilder
+    port NodeSample(data: Types.NodeData)
 }

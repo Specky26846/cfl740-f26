@@ -25,6 +25,7 @@ module CubesatRef {
         event SequenceGap(expected: U16, got: U16) severity warning low \
             format "Seq gap: expected {} got {}"
 
+        output port nodeTempOut: CubesatRef.NodeSample
 
         ##############################################################################
         #### Uncomment the following examples to start customizing your component ####

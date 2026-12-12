@@ -48,7 +48,7 @@ static const char* const CSV_HEADER =
     "pose_r11,pose_r12,pose_r13,"
     "pose_r21,pose_r22,pose_r23,"
     "pose_r31,pose_r32,pose_r33,"
-    "quat_q0,quat_q1,quat_q2,quat_q3,sun_x,sun_y,sun_z";
+    "quat_q0,quat_q1,quat_q2,quat_q3,sun_x,sun_y,sun_z,node_temp";
 
 // same as python's struct.pack(fmt, int(value)): truncate toward zero, little-endian,
 // and if the value doesn't fit (or isn't a number) python's except branch writes zeros
@@ -130,6 +130,10 @@ void PacketBuilder ::sysIn_handler(FwIndexType portNum, const Types::SystemData&
     m_sys = data;
 }
 
+void PacketBuilder ::nodeIn_handler(FwIndexType portNum, const Types::NodeData& data) {
+    m_node = data;
+}
+
 void PacketBuilder ::buildRap(Fw::ComBuffer& rap, std::ostream& csv) {
     Fw::ComBuffer beacon;
     this->serializeBeacon(beacon, csv);
@@ -208,7 +212,7 @@ void PacketBuilder ::serializeBeacon(Fw::ComBuffer& beacon, std::ostream& csv) {
 
     packField<U32>(beacon, csv, this->getTime().getSeconds()); // unix_time
     packField<U16>(beacon, csv, m_beaconCount); // packet_count
-    packField<U16>(beacon, csv, 0);  // num_resets - NOT TRACKED YET
+    packField<U16>(beacon, csv, m_sys.get_rebootCount());  // num_resets
 
     // imu as raw counts
     packField<I16>(beacon, csv, m_imu.get_gyro().get_x() * IMU_GYRO_LSB_PER_DPS);
@@ -274,10 +278,14 @@ void PacketBuilder ::serializeBeacon(Fw::ComBuffer& beacon, std::ostream& csv) {
         m_pose.get_r31(), m_pose.get_r32(), m_pose.get_r33()
     };
 
+    // Add the latest ADCS data to the beacon
     const F32 adcsValues[] = {
         m_adcs.get_q0(), m_adcs.get_q1(), m_adcs.get_q2(), m_adcs.get_q3(),
         m_adcs.get_sunX(), m_adcs.get_sunY(), m_adcs.get_sunZ()
     };
+
+    // Add the latest Node temperature to the beacon
+    packField<F32>(beacon, csv, m_node.get_temperature());
 
     // Keep decimal values in the packet and CSV
     csv << std::setprecision(std::numeric_limits<F32>::max_digits10);
